@@ -18,14 +18,14 @@ import { Component, computed, input } from '@angular/core';
 export class Logo {
   readonly name = input('ResaleMarket');
   /**
-   * For the header, where a signed-in person's row (heart, "Post ad", account) leaves room for only the mark on the narrowest phones:
-   * below 360px the wordmark is hidden from the eye but stays readable to a screen reader.
+   * For the header, where a signed-in person's row (heart, messages, "Post ad", account, each with a number that can grow) leaves room for only the mark
+   * on phones: below 440px the wordmark is hidden from the eye but stays readable to a screen reader.
    */
   readonly compact = input(false);
 
   protected readonly wordmarkClass = computed(() =>
     this.compact()
-      ? 'text-xl font-bold tracking-tight text-slate-900 max-[419px]:text-base max-[359px]:sr-only'
+      ? 'text-xl font-bold tracking-tight text-slate-900 max-[439px]:sr-only'
       : 'text-xl font-bold tracking-tight text-slate-900 max-[359px]:text-base',
   );
 }
