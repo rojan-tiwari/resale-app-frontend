@@ -144,6 +144,16 @@ describe('Chat', () => {
       );
     });
 
+    it('keeps the hidden author labels inside the scrolling thread, so a long conversation does not make the page itself long', () => {
+      open(conversation(), [theirs('m-1', 'Hello'), mine('m-2', 'Hi')]);
+
+      const log = root.querySelector('[role="log"]');
+      // The labels are absolutely positioned (that is what hides them): only a positioned scrolling parent contains and clips them.
+      expect(log?.classList.contains('relative')).toBe(true);
+      expect(log?.classList.contains('overflow-y-auto')).toBe(true);
+      expect(log?.querySelectorAll('.sr-only').length).toBeGreaterThan(0);
+    });
+
     it('announces new messages politely and can be scrolled with the keyboard', () => {
       open(conversation(), [theirs('m-1', 'Hello')]);
 

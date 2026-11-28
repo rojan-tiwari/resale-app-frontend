@@ -143,6 +143,8 @@ const NEAR_BOTTOM_PX = 80;
               }
             </header>
 
+            <!-- "relative": the hidden "You wrote:" labels are absolutely positioned, and without a positioned parent they would sit
+                 outside this scrolling box and make the whole page as tall as the conversation is long. -->
             <div
               #thread
               role="log"
@@ -150,7 +152,7 @@ const NEAR_BOTTOM_PX = 80;
               aria-relevant="additions"
               tabindex="0"
               [attr.aria-label]="'Messages with ' + personName()"
-              class="card mt-3 h-[55vh] min-h-72 overflow-y-auto p-3 sm:p-4"
+              class="card relative mt-3 h-[55vh] min-h-72 overflow-y-auto p-3 sm:p-4"
               (scroll)="onScroll()"
             >
               @if (hasOlder()) {

@@ -116,6 +116,12 @@
     @apply bg-slate-100 text-slate-800;
   }
 
+  /* A number laid over the corner of an icon (saved ads, unread messages). The icon keeps its size whatever the number is, so a row of icons,
+     such as the header on a phone, never grows with it. White on the brand colour is 5.5:1. */
+  .badge-counter {
+    @apply pointer-events-none absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-brand-600 px-1 py-0.5 text-[11px] leading-none font-semibold text-white ring-2 ring-white;
+  }
+
   /* Loading placeholder ----------------------------------------------------- */
   .skeleton {
     @apply animate-pulse rounded-lg bg-slate-200;

@@ -46,11 +46,11 @@ describe('Header account area', () => {
 
   it('has a Messages link for everyone; visitors are asked to sign in by the page itself', () => {
     expect(link('/messages')?.getAttribute('aria-label')).toBe('Messages');
-    expect(link('/messages')?.querySelector('.badge')).toBeNull();
+    expect(link('/messages')?.querySelector('.badge-counter')).toBeNull();
   });
 
   describe('the number beside the Messages icon', () => {
-    const badge = () => link('/messages')?.querySelector('.badge');
+    const badge = () => link('/messages')?.querySelector('.badge-counter');
 
     it('shows how many conversations have something unread, and says so to a screen reader', () => {
       startSignedIn(3);

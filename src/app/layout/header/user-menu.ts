@@ -32,7 +32,7 @@ import { toApiError } from '../../core/models/api-error';
       >
         {{ initial() }}
       </span>
-      <span class="max-w-32 truncate max-sm:sr-only">{{ session.user()?.displayName }}</span>
+      <span class="max-w-32 truncate max-xl:sr-only">{{ session.user()?.displayName }}</span>
     </button>
 
     @if (open()) {
