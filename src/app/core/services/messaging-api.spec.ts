@@ -2,8 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from '../config/api-config';
-import { Conversation } from '../models/messaging';
-import { conversation } from '../../testing/messaging-fixtures';
+import { Conversation, Message } from '../models/messaging';
+import { conversation, message } from '../../testing/messaging-fixtures';
 import { pageOf } from '../../testing/listing-fixtures';
 import { MessagingApi } from './messaging-api';
 
@@ -56,5 +56,37 @@ describe('MessagingApi', () => {
     request.flush(conversation(), { status: 201, statusText: 'Created' });
 
     expect(result?.id).toBe(conversation().id);
+  });
+
+  it('reads the newest messages when no cursor is given', () => {
+    api.messages('c-1').subscribe();
+
+    const request = controller.expectOne('/test/api/conversations/c-1/messages');
+    expect(request.request.method).toBe('GET');
+    request.flush({ content: [], hasMore: false });
+  });
+
+  it('asks for older messages before a message, and for newer ones after a message', () => {
+    api.messages('c-1', { before: 'm-5', size: 10 }).subscribe();
+    api.messages('c-1', { after: 'm-9' }).subscribe();
+
+    controller
+      .expectOne('/test/api/conversations/c-1/messages?before=m-5&size=10')
+      .flush({ content: [], hasMore: true });
+    controller
+      .expectOne('/test/api/conversations/c-1/messages?after=m-9')
+      .flush({ content: [], hasMore: false });
+  });
+
+  it('sends a message by posting its text', () => {
+    let result: Message | undefined;
+
+    api.send('c-1', 'Is it available?').subscribe((value) => (result = value));
+    const request = controller.expectOne('/test/api/conversations/c-1/messages');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ body: 'Is it available?' });
+    request.flush(message({ mine: true }), { status: 201, statusText: 'Created' });
+
+    expect(result?.mine).toBe(true);
   });
 });

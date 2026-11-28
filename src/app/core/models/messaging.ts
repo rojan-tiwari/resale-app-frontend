@@ -39,3 +39,35 @@ export interface Conversation {
   readonly lastMessageAt: string;
   readonly createdAt: string;
 }
+
+/** One message — mirrors the backend `MessageResponse`. */
+export interface Message {
+  readonly id: string;
+  readonly conversationId: string;
+  readonly senderId: string;
+  /** The signed-in person wrote it. */
+  readonly mine: boolean;
+  /** Plain text; line breaks are `\n`. Never markup: show it as text. */
+  readonly body: string;
+  /** ISO-8601 instants in UTC. */
+  readonly createdAt: string;
+  /** When the other person read it; `null` until they have. */
+  readonly readAt: string | null;
+}
+
+/** A run of messages, oldest first — mirrors the backend `MessageListResponse`. */
+export interface MessageRun {
+  readonly content: readonly Message[];
+  /** More messages exist beyond this run, in the direction asked for: older ones normally and for `before`, newer ones for `after`. */
+  readonly hasMore: boolean;
+}
+
+/** Which messages to ask for: neither cursor means the newest ones. */
+export interface MessageQuery {
+  /** Only messages older than this one (load older messages). */
+  readonly before?: string;
+  /** Only messages newer than this one (what arrived since the last answer). */
+  readonly after?: string;
+  /** How many, 1 to 100 (the server's default is 30). */
+  readonly size?: number;
+}

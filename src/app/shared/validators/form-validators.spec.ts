@@ -2,6 +2,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import {
   emailAddress,
   fieldsMatch,
+  maxCharacters,
   maxDecimals,
   maxUtf8Bytes,
   nepalMobile,
@@ -9,6 +10,31 @@ import {
 } from './form-validators';
 
 describe('form validators', () => {
+  describe('maxCharacters', () => {
+    it('accepts text up to the limit, measured after trimming', () => {
+      expect(maxCharacters(5)(new FormControl('12345'))).toBeNull();
+      expect(maxCharacters(5)(new FormControl('   12345   '))).toBeNull();
+    });
+
+    it('refuses longer text with the usual maxlength error', () => {
+      expect(maxCharacters(5)(new FormControl('123456'))).toEqual({
+        maxlength: { requiredLength: 5, actualLength: 6 },
+      });
+    });
+
+    it('counts a letter or emoji made of two UTF-16 units once, as the server does', () => {
+      const three = '\u{1F600}'.repeat(3); // six UTF-16 units, three characters
+      expect(three.length).toBe(6);
+      expect(maxCharacters(3)(new FormControl(three))).toBeNull();
+      expect(maxCharacters(3)(new FormControl(three + 'a'))).not.toBeNull();
+    });
+
+    it('leaves empty values to `required`', () => {
+      expect(maxCharacters(5)(new FormControl(''))).toBeNull();
+      expect(maxCharacters(5)(new FormControl(null))).toBeNull();
+    });
+  });
+
   describe('emailAddress', () => {
     it.each(['sita@example.com', 'sita.sharma+ads@mail.example.com.np', '  sita@example.com  '])(
       'accepts %j',
