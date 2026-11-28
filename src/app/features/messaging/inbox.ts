@@ -1,7 +1,18 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import {
+  EMPTY,
+  catchError,
+  exhaustMap,
+  filter,
+  interval,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
 import { whenLabel } from '../../core/messaging/when-label';
 import { ApiError, toApiError } from '../../core/models/api-error';
 import { Conversation } from '../../core/models/messaging';
@@ -16,6 +27,9 @@ type State =
 
 const LOADING: State = { kind: 'loading' };
 const PAGE_SIZE = 20;
+
+/** How often the open inbox looks for news, while its tab is in front. */
+export const INBOX_REFRESH_MS = 30_000;
 
 /**
  * The signed-in person's conversations, as buyer and as seller, the most recently active first. Each row shows the other person, the ad, a preview of the last message and
@@ -150,23 +164,48 @@ const PAGE_SIZE = 20;
 })
 export class Inbox {
   private readonly api = inject(MessagingApi);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly placeholders = [1, 2, 3, 4];
   protected readonly pageIndex = signal(0);
   private readonly attempt = signal(0);
 
-  protected readonly state = toSignal(
-    toObservable(computed(() => ({ page: this.pageIndex(), attempt: this.attempt() }))).pipe(
-      switchMap(({ page }) =>
-        this.api.list(page, PAGE_SIZE).pipe(
-          map((result): State => ({ kind: 'ready', page: result })),
-          catchError((error: unknown) => of<State>({ kind: 'error', error: toApiError(error) })),
-          startWith(LOADING),
+  protected readonly state = signal<State>(LOADING);
+
+  constructor() {
+    toObservable(computed(() => ({ page: this.pageIndex(), attempt: this.attempt() })))
+      .pipe(
+        switchMap(({ page }) =>
+          this.api.list(page, PAGE_SIZE).pipe(
+            map((result): State => ({ kind: 'ready', page: result })),
+            catchError((error: unknown) => of<State>({ kind: 'error', error: toApiError(error) })),
+            startWith(LOADING),
+          ),
         ),
-      ),
-    ),
-    { initialValue: LOADING },
-  );
+        takeUntilDestroyed(),
+      )
+      .subscribe((state) => this.state.set(state));
+
+    // The open inbox keeps itself up to date, quietly: no loading placeholders, and a failed check leaves the list as it is. An answer for a page the
+    // person has already left is dropped, so a slow one cannot replace the page they are on.
+    interval(INBOX_REFRESH_MS)
+      .pipe(
+        filter(() => this.state().kind === 'ready' && !this.document.hidden),
+        exhaustMap(() => {
+          const page = this.pageIndex();
+          return this.api.list(page, PAGE_SIZE).pipe(
+            map((result) => ({ page, result })),
+            catchError(() => EMPTY),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ page, result }) => {
+        if (page === this.pageIndex() && this.state().kind === 'ready') {
+          this.state.set({ kind: 'ready', page: result });
+        }
+      });
+  }
 
   protected readonly page = computed(() => {
     const state = this.state();

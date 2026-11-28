@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { problemDetailInterceptor } from '../../core/interceptors/problem-detail.interceptor';
 import { pageOf, summary } from '../../testing/listing-fixtures';
 import { conversation } from '../../testing/messaging-fixtures';
-import { Inbox } from './inbox';
+import { INBOX_REFRESH_MS, Inbox } from './inbox';
 
 describe('Inbox', () => {
   let fixture: ComponentFixture<Inbox>;
@@ -213,5 +213,135 @@ describe('Inbox', () => {
     fixture.detectChanges();
 
     expect(rows()[0].querySelector('a')?.getAttribute('href')).toBe('/messages/c-21');
+  });
+});
+
+describe('Inbox keeping itself up to date', () => {
+  let fixture: ComponentFixture<Inbox>;
+  let controller: HttpTestingController;
+  let root: HTMLElement;
+
+  const list = (page = 0) => `/api/v1/conversations?page=${page}&size=20`;
+  const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  const beat = () => vi.advanceTimersByTime(INBOX_REFRESH_MS);
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    await TestBed.configureTestingModule({
+      imports: [Inbox],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([problemDetailInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    }).compileComponents();
+    controller = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(Inbox);
+    root = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    controller.verify();
+  });
+
+  function showFirstPage(content = [conversation({ id: 'c-1' })], totalPages = 1): void {
+    controller.expectOne(list()).flush(pageOf(content, { totalPages }));
+    fixture.detectChanges();
+  }
+
+  it('looks for news every half minute and shows it without a loading flash', () => {
+    showFirstPage();
+    expect(root.querySelector('.badge-brand')).toBeNull();
+
+    beat();
+    fixture.detectChanges();
+    expect(root.querySelector('[aria-busy="true"]')).toBeNull(); // quiet: the list stays on screen
+    controller.expectOne(list()).flush(pageOf([conversation({ id: 'c-1', unreadCount: 2 })]));
+    fixture.detectChanges();
+
+    expect(text(root.querySelector('.badge-brand'))).toBe('2');
+    expect(root.querySelectorAll('ul > li')).toHaveLength(1);
+  });
+
+  it('shows a conversation that appears', () => {
+    showFirstPage();
+
+    beat();
+    controller
+      .expectOne(list())
+      .flush(pageOf([conversation({ id: 'c-2' }), conversation({ id: 'c-1' })]));
+    fixture.detectChanges();
+
+    expect(root.querySelectorAll('ul > li')).toHaveLength(2);
+  });
+
+  it('leaves the list as it is when a check fails', () => {
+    showFirstPage();
+
+    beat();
+    controller
+      .expectOne(list())
+      .flush({ title: 'x', status: 500, detail: 'x' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(root.querySelectorAll('ul > li')).toHaveLength(1);
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('does not look while the tab is in the background', () => {
+    showFirstPage();
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+
+    beat();
+
+    controller.expectNone(list());
+  });
+
+  it('does not look while the first answer is still on its way', () => {
+    const pending = controller.expectOne(list());
+
+    beat();
+    controller.expectNone(list());
+    pending.flush(pageOf([]));
+  });
+
+  it('asks one question at a time', () => {
+    showFirstPage();
+
+    beat();
+    const pending = controller.expectOne(list());
+    beat();
+    controller.expectNone(list());
+    pending.flush(pageOf([conversation({ id: 'c-1' })]));
+  });
+
+  it('drops a slow answer for a page the person has already left', () => {
+    showFirstPage([conversation({ id: 'c-1' })], 2);
+
+    beat();
+    const stale = controller.expectOne(list());
+    root.querySelector<HTMLButtonElement>('app-pager button:last-of-type')?.click();
+    fixture.detectChanges();
+    const next = controller.expectOne(list(1));
+
+    stale.flush(pageOf([conversation({ id: 'c-old' })], { totalPages: 2 }));
+    next.flush(pageOf([conversation({ id: 'c-21' })], { page: 1, totalPages: 2 }));
+    fixture.detectChanges();
+
+    expect(
+      Array.from(root.querySelectorAll('ul > li a')).map((a) => a.getAttribute('href')),
+    ).toEqual(['/messages/c-21']);
+  });
+
+  it('stops when the page is left', () => {
+    showFirstPage();
+
+    fixture.destroy();
+    beat();
+
+    controller.expectNone(list());
   });
 });

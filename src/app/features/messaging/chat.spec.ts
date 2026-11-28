@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { problemDetailInterceptor } from '../../core/interceptors/problem-detail.interceptor';
+import { UnreadStore } from '../../core/messaging/unread-store';
 import { Conversation, Message } from '../../core/models/messaging';
 import { summary } from '../../testing/listing-fixtures';
 import { CONVERSATION_ID, conversation, message } from '../../testing/messaging-fixtures';
@@ -14,21 +15,28 @@ const messagesUrl = `${conversationUrl}/messages`;
 
 const mine = (id: string, body: string, overrides: Partial<Message> = {}): Message =>
   message({ id, body, mine: true, senderId: 'me', ...overrides });
+const SEEN = '2026-11-21T09:31:00Z';
+/** From the other person and already read by the reader, so a test is not about marking it as read unless it says so. */
 const theirs = (id: string, body: string, overrides: Partial<Message> = {}): Message =>
-  message({ id, body, mine: false, ...overrides });
+  message({ id, body, mine: false, readAt: SEEN, ...overrides });
+/** From the other person and not yet read by the reader. */
+const unreadFromThem = (id: string, body: string): Message => theirs(id, body, { readAt: null });
 
 describe('Chat', () => {
   let fixture: ComponentFixture<Chat>;
   let controller: HttpTestingController;
   let root: HTMLElement;
+  let unread: { apply: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
+    unread = { apply: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [Chat],
       providers: [
         provideRouter([]),
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
         provideHttpClientTesting(),
+        { provide: UnreadStore, useValue: unread },
       ],
     }).compileComponents();
     controller = TestBed.inject(HttpTestingController);
@@ -587,6 +595,106 @@ describe('Chat', () => {
       fixture.detectChanges();
 
       expect(button('New messages')).toBeUndefined();
+    });
+  });
+
+  // --- what has been read --------------------------------------------------------------------------------------------------
+
+  describe('marking what the other person wrote as read', () => {
+    const readUrl = `${conversationUrl}/read`;
+    const totals = { unreadMessages: 3, unreadConversations: 1 };
+
+    it('does so when the conversation is opened with something unread, and updates the number beside the icon', () => {
+      open(conversation({ unreadCount: 2 }), [
+        unreadFromThem('m-1', 'a'),
+        unreadFromThem('m-2', 'b'),
+      ]);
+
+      const call = controller.expectOne(readUrl);
+      expect(call.request.method).toBe('PATCH');
+      call.flush(totals);
+
+      expect(unread.apply).toHaveBeenCalledWith(totals);
+    });
+
+    it('does nothing when everything was already read', () => {
+      open(conversation(), [theirs('m-1', 'a'), mine('m-2', 'b')]);
+
+      controller.expectNone(readUrl);
+      expect(unread.apply).not.toHaveBeenCalled();
+    });
+
+    it("does nothing for the reader's own messages that the other person has not read", () => {
+      open(conversation(), [mine('m-1', 'Is it available?', { readAt: null })]);
+
+      controller.expectNone(readUrl);
+    });
+
+    it('waits while the tab is in the background, and does it as soon as the tab is back', () => {
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+      open(conversation({ unreadCount: 1 }), [unreadFromThem('m-1', 'a')]);
+      controller.expectNone(readUrl);
+
+      hidden.mockReturnValue(false);
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      controller.expectOne(readUrl).flush(totals);
+      expect(unread.apply).toHaveBeenCalledWith(totals);
+    });
+
+    it('asks once, not again on every return to the tab', () => {
+      open(conversation({ unreadCount: 1 }), [unreadFromThem('m-1', 'a')]);
+      controller.expectOne(readUrl).flush(totals);
+
+      document.dispatchEvent(new Event('visibilitychange'));
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      controller.expectNone(readUrl);
+    });
+
+    describe('while the chat is open', () => {
+      beforeEach(() => vi.useFakeTimers());
+
+      const beat = () => vi.advanceTimersByTime(POLL_INTERVAL_MS);
+
+      it('does so again for a message that arrives', () => {
+        open(conversation(), [theirs('m-1', 'first')]);
+
+        beat();
+        controller
+          .expectOne(`${messagesUrl}?after=m-1`)
+          .flush({ content: [unreadFromThem('m-2', 'second')], hasMore: false });
+        controller.expectOne(readUrl).flush(totals);
+
+        expect(unread.apply).toHaveBeenCalledWith(totals);
+      });
+
+      it('does not for a message the reader wrote elsewhere, such as in another tab', () => {
+        open(conversation(), [theirs('m-1', 'first')]);
+
+        beat();
+        controller
+          .expectOne(`${messagesUrl}?after=m-1`)
+          .flush({ content: [mine('m-2', 'from my other tab', { readAt: null })], hasMore: false });
+
+        controller.expectNone(readUrl);
+      });
+
+      it('tries again at the next check after a failure', () => {
+        open(conversation({ unreadCount: 1 }), [unreadFromThem('m-1', 'a')]);
+        controller
+          .expectOne(readUrl)
+          .flush(
+            { title: 'x', status: 500, detail: 'x' },
+            { status: 500, statusText: 'Server Error' },
+          );
+
+        beat();
+        controller.expectOne(`${messagesUrl}?after=m-1`).flush({ content: [], hasMore: false });
+        controller.expectOne(readUrl).flush(totals);
+
+        expect(unread.apply).toHaveBeenCalledWith(totals);
+      });
     });
   });
 });
