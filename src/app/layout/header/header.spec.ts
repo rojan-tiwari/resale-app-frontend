@@ -43,6 +43,10 @@ describe('Header account area', () => {
   afterEach(() => controller.verify());
 
   const link = (href: string) => root.querySelector<HTMLAnchorElement>(`a[href="${href}"]`);
+
+  it('has a Messages link for everyone; visitors are asked to sign in by the page itself', () => {
+    expect(link('/messages')?.getAttribute('aria-label')).toBe('Messages');
+  });
   const trigger = () =>
     root.querySelector<HTMLButtonElement>('app-user-menu button[aria-controls]');
   const panel = () => root.querySelector('#user-menu-panel');

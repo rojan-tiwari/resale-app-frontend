@@ -12,8 +12,7 @@ import { UserMenu } from './user-menu';
 /**
  * Site header, in up to three rows. First the brand, the keyword search (a second copy under it on phones), the favourites heart,
  * "Post an ad" and the account area ("Sign in" and "Create account" for visitors, the user menu for signed-in people). Then the location
- * picker beside the search on phones. And a strip of category links. Messages and notifications are added by the features that deliver
- * them. On phones the secondary links and "Create account" are hidden so "Sign in" fits (the logo links home, and the sign-in page links
+ * picker beside the search on phones. And a strip of category links. Notifications are added by the feature that delivers them. On phones the secondary links and "Create account" are hidden so "Sign in" fits (the logo links home, and the sign-in page links
  * to registration), and the header is not sticky there: three rows would cover too much of a small screen.
  */
 @Component({
@@ -60,6 +59,26 @@ import { UserMenu } from './user-menu';
           @if (favorites.count() > 0) {
             <span class="badge badge-brand" aria-hidden="true">{{ favorites.count() }}</span>
           }
+        </a>
+        <a
+          routerLink="/messages"
+          routerLinkActive="bg-brand-50 text-brand-800"
+          class="nav-link relative flex items-center gap-1 max-sm:px-2"
+          aria-label="Messages"
+        >
+          <svg
+            class="size-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 5.5h16a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-8l-4.5 3.5V17H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z"
+            />
+          </svg>
         </a>
         <a routerLink="/listings/new" class="btn btn-primary ml-1 whitespace-nowrap max-sm:px-3">
           <span class="sm:hidden">Post ad</span><span class="max-sm:hidden">Post an ad</span>
