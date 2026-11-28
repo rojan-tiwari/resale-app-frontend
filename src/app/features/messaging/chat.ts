@@ -121,6 +121,18 @@ const NEAR_BOTTOM_PX = 80;
                     decoding="async"
                     class="absolute inset-0 size-full object-cover"
                   />
+                } @else {
+                  <svg
+                    class="size-6"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                  >
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <circle cx="9" cy="10" r="1.6" />
+                    <path d="m4 18 5-5 3 3 3-3 5 5" />
+                  </svg>
                 }
               </span>
               <div class="min-w-0 flex-1">
