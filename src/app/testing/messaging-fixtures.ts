@@ -1,4 +1,4 @@
-import { Conversation } from '../core/models/messaging';
+import { Conversation, Message } from '../core/models/messaging';
 import { LISTING_ID, SELLER_ID, summary } from './listing-fixtures';
 
 /** Ready-made API answers for the messaging specs: one place to keep them in step with the backend DTOs. */
@@ -17,6 +17,19 @@ export function conversation(overrides: Partial<Conversation> = {}): Conversatio
     unreadCount: 0,
     lastMessageAt: '2026-11-21T09:30:00Z',
     createdAt: '2026-11-20T10:00:00Z',
+    ...overrides,
+  };
+}
+
+export function message(overrides: Partial<Message> = {}): Message {
+  return {
+    id: 'm-1',
+    conversationId: CONVERSATION_ID,
+    senderId: SELLER_ID,
+    mine: false,
+    body: 'Yes, come and see it.',
+    createdAt: '2026-11-21T09:30:00Z',
+    readAt: null,
     ...overrides,
   };
 }

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config';
-import { Conversation } from '../models/messaging';
+import { Conversation, Message, MessageQuery, MessageRun } from '../models/messaging';
 import { Page } from '../models/page';
 
 /** The signed-in person's conversations with buyers and sellers. HTTP only: nothing is kept here. */
@@ -18,7 +18,7 @@ export class MessagingApi {
 
   /** One conversation; 404 when there is none or the person is not one of its two people (the same answer for both). */
   get(id: string): Observable<Conversation> {
-    return this.http.get<Conversation>(`${this.baseUrl}/${encodeURIComponent(id)}`);
+    return this.http.get<Conversation>(this.url(id));
   }
 
   /**
@@ -27,5 +27,35 @@ export class MessagingApi {
    */
   start(listingId: string): Observable<Conversation> {
     return this.http.post<Conversation>(this.baseUrl, { listingId });
+  }
+
+  /**
+   * A run of messages, oldest first. With neither cursor the newest ones; `before` loads older ones, `after` what arrived since.
+   * Reading does not mark anything as read.
+   */
+  messages(conversationId: string, query: MessageQuery = {}): Observable<MessageRun> {
+    const params: Record<string, string | number> = {};
+    if (query.before) {
+      params['before'] = query.before;
+    }
+    if (query.after) {
+      params['after'] = query.after;
+    }
+    if (query.size) {
+      params['size'] = query.size;
+    }
+    return this.http.get<MessageRun>(`${this.url(conversationId)}/messages`, { params });
+  }
+
+  /**
+   * Sends a message. 400 when it is empty, too long or has characters that cannot be sent, 409 for the same text twice in a row,
+   * 422 when the other person's account is gone, 429 when too many were sent lately.
+   */
+  send(conversationId: string, body: string): Observable<Message> {
+    return this.http.post<Message>(`${this.url(conversationId)}/messages`, { body });
+  }
+
+  private url(conversationId: string): string {
+    return `${this.baseUrl}/${encodeURIComponent(conversationId)}`;
   }
 }
