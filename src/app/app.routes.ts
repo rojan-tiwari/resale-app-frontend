@@ -46,6 +46,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/favorites/favorites').then((m) => m.Favorites),
   },
   {
+    // The signed-in person's conversations. The guard is a convenience: the API refuses these calls without a token.
+    path: 'messages',
+    canActivate: [authGuard],
+    title: 'Messages · ResaleMarket',
+    loadComponent: () => import('./features/messaging/inbox').then((m) => m.Inbox),
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
