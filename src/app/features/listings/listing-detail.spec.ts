@@ -4,15 +4,16 @@ import {
   TestRequest,
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { AuthSession } from '../../core/auth/auth-session';
 import { problemDetailInterceptor } from '../../core/interceptors/problem-detail.interceptor';
 import { Listing } from '../../core/models/listing';
 import { Toasts } from '../../core/notifications/toasts';
 import { provideFavoritesStub } from '../../testing/favorites-stub';
+import { conversation } from '../../testing/messaging-fixtures';
 import {
   LISTING_ID,
   SELLER_ID,
@@ -42,7 +43,13 @@ describe('ListingDetail', () => {
         provideRouter([]),
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
         provideHttpClientTesting(),
-        { provide: AuthSession, useValue: { user: signedInAs } },
+        {
+          provide: AuthSession,
+          useValue: {
+            user: signedInAs,
+            status: computed(() => (signedInAs() ? 'authenticated' : 'anonymous')),
+          },
+        },
         provideFavoritesStub(),
       ],
     }).compileComponents();
@@ -493,6 +500,99 @@ describe('ListingDetail', () => {
       loaded(listingFixture({ allowedStatuses: [] }));
 
       expect(manage()).toBeNull();
+    });
+  });
+
+  // --- writing to the seller ----------------------------------------------------------------------------------------------
+
+  describe('messaging the seller', () => {
+    const start = '/api/v1/conversations';
+    const messageButton = () => button('Message seller') ?? button('Opening the chat');
+
+    it('asks a visitor to sign in, and brings them back to this ad afterwards', () => {
+      loaded();
+
+      const link = Array.from(root.querySelectorAll<HTMLAnchorElement>('a')).find((a) =>
+        a.textContent?.includes('Sign in to message the seller'),
+      );
+      expect(link?.getAttribute('href')).toBe(`/auth/login?returnUrl=%2Flistings%2F${LISTING_ID}`);
+      expect(messageButton()).toBeUndefined();
+    });
+
+    it('offers a signed-in person who is not the seller a button, and no sign-in link', () => {
+      signedInAs.set({ id: 'someone-else' });
+      loaded();
+
+      expect(messageButton()).toBeDefined();
+      expect(root.textContent).not.toContain('Sign in to message the seller');
+    });
+
+    it('offers the seller neither: nobody writes to themselves', () => {
+      signedInAs.set({ id: SELLER_ID });
+      loaded();
+
+      expect(messageButton()).toBeUndefined();
+      expect(root.textContent).not.toContain('Sign in to message the seller');
+    });
+
+    it('offers it for a reserved ad too, which is still for sale', () => {
+      signedInAs.set({ id: 'someone-else' });
+      loaded(listingFixture({ status: 'RESERVED' }));
+
+      expect(messageButton()).toBeDefined();
+    });
+
+    it('starts the conversation about this ad and opens it', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      signedInAs.set({ id: 'someone-else' });
+      loaded();
+
+      messageButton()?.click();
+      fixture.detectChanges();
+      const call = expectCall('POST', start);
+      expect(call.request.body).toEqual({ listingId: LISTING_ID });
+      expect(messageButton()?.disabled).toBe(true);
+      expect(messageButton()?.textContent).toContain('Opening the chat');
+      call.flush(conversation({ id: 'conv-9' }), { status: 201, statusText: 'Created' });
+
+      expect(navigate).toHaveBeenCalledWith(['/messages', 'conv-9']);
+    });
+
+    it('makes one request however often the button is pressed', () => {
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      signedInAs.set({ id: 'someone-else' });
+      loaded();
+
+      messageButton()?.click();
+      messageButton()?.click();
+      messageButton()?.click();
+
+      controller.expectOne(start).flush(conversation(), { status: 200, statusText: 'OK' });
+    });
+
+    it('says why it did not work and lets the person try again', () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      signedInAs.set({ id: 'someone-else' });
+      loaded();
+
+      messageButton()?.click();
+      controller.expectOne(start).flush(
+        {
+          title: 'Too many requests',
+          status: 429,
+          detail: 'You started too many conversations today. Try again later.',
+          code: 'TOO_MANY_REQUESTS',
+        },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
+      fixture.detectChanges();
+
+      expect(toasts.list().map((toast) => toast.message)).toContain(
+        'You started too many conversations today. Try again later.',
+      );
+      expect(navigate).not.toHaveBeenCalled();
+      expect(messageButton()?.disabled).toBe(false);
+      expect(messageButton()?.textContent).toContain('Message seller');
     });
   });
 });

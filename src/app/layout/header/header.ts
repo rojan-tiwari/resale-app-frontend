@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthSession } from '../../core/auth/auth-session';
 import { FavoritesStore } from '../../core/favorites/favorites-store';
+import { UnreadStore } from '../../core/messaging/unread-store';
 import { Logo } from '../../shared/components/logo';
 import { CategoryNav } from './category-nav';
 import { LocationPicker } from './location-picker';
@@ -10,18 +11,19 @@ import { SearchBar } from './search-bar';
 import { UserMenu } from './user-menu';
 
 /**
- * Site header, in up to three rows. First the brand, the keyword search (a second copy under it on phones), the favourites heart,
- * "Post an ad" and the account area ("Sign in" and "Create account" for visitors, the user menu for signed-in people). Then the location
- * picker beside the search on phones. And a strip of category links. Messages and notifications are added by the features that deliver
- * them. On phones the secondary links and "Create account" are hidden so "Sign in" fits (the logo links home, and the sign-in page links
- * to registration), and the header is not sticky there: three rows would cover too much of a small screen.
+ * Site header, in up to three rows. First the brand, the heart for saved ads, the Messages icon, "Post an ad" and the account area ("Sign in" and
+ * "Create account" for visitors, the user menu for signed-in people); on a wide screen (from 1024px) the keyword search and the place picker share
+ * that row. Below that they have a row of their own, so the search is never squeezed: tablets and phones alike. Then a strip of category links.
+ * The heart and the Messages icon each show a number laid over their corner (saved ads, conversations with something unread), so the row does not grow with it.
+ * Notifications are added by the feature that delivers them. On phones the brand shows only its mark and "Create account" is hidden so "Sign in" fits (the logo
+ * links home, and the sign-in page links to registration). The header sticks to the top only from 1024px: three rows would cover too much of a smaller screen.
  */
 @Component({
   selector: 'app-header',
   imports: [RouterLink, RouterLinkActive, Logo, UserMenu, SearchBar, CategoryNav, LocationPicker],
   host: {
     role: 'banner',
-    class: 'z-40 block border-b border-slate-200 bg-white/95 backdrop-blur sm:sticky sm:top-0',
+    class: 'z-40 block border-b border-slate-200 bg-white/95 backdrop-blur lg:sticky lg:top-0',
   },
   template: `
     <div class="container-page flex h-16 items-center gap-3">
@@ -29,7 +31,7 @@ import { UserMenu } from './user-menu';
         <app-logo [name]="appName" [compact]="true" />
       </a>
 
-      <app-search-bar class="hidden min-w-0 flex-1 sm:block" />
+      <app-search-bar class="hidden min-w-0 flex-1 lg:block" />
 
       <nav aria-label="Primary" class="ml-auto flex shrink-0 items-center gap-1">
         @if (apiDocsUrl) {
@@ -37,7 +39,7 @@ import { UserMenu } from './user-menu';
             API docs<span class="sr-only"> (opens in a new tab)</span>
           </a>
         }
-        <app-location-picker class="hidden sm:block" />
+        <app-location-picker class="hidden lg:block" />
         <a
           routerLink="/favorites"
           routerLinkActive="bg-brand-50 text-brand-800"
@@ -58,7 +60,30 @@ import { UserMenu } from './user-menu';
             />
           </svg>
           @if (favorites.count() > 0) {
-            <span class="badge badge-brand" aria-hidden="true">{{ favorites.count() }}</span>
+            <span class="badge-counter" aria-hidden="true">{{ favorites.count() }}</span>
+          }
+        </a>
+        <a
+          routerLink="/messages"
+          routerLinkActive="bg-brand-50 text-brand-800"
+          class="nav-link relative flex items-center gap-1 max-sm:px-2"
+          [attr.aria-label]="messagesLabel()"
+        >
+          <svg
+            class="size-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 5.5h16a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-8l-4.5 3.5V17H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z"
+            />
+          </svg>
+          @if (unread.conversations() > 0) {
+            <span class="badge-counter" aria-hidden="true">{{ unreadBadge() }}</span>
           }
         </a>
         <a routerLink="/listings/new" class="btn btn-primary ml-1 whitespace-nowrap max-sm:px-3">
@@ -82,7 +107,7 @@ import { UserMenu } from './user-menu';
       </nav>
     </div>
 
-    <div class="container-page flex items-center gap-2 pb-3 sm:hidden">
+    <div class="container-page flex items-center gap-2 pb-3 lg:hidden">
       <app-search-bar class="min-w-0 flex-1" />
       <app-location-picker />
     </div>
@@ -97,8 +122,23 @@ import { UserMenu } from './user-menu';
 export class Header {
   protected readonly session = inject(AuthSession);
   protected readonly favorites = inject(FavoritesStore);
+  protected readonly unread = inject(UnreadStore);
   protected readonly appName = environment.appName;
   protected readonly apiDocsUrl = environment.apiDocsUrl;
+
+  /** The number beside the Messages icon: how many conversations have something unread, at most "99+". */
+  protected unreadBadge(): string {
+    const count = this.unread.conversations();
+    return count > 99 ? '99+' : String(count);
+  }
+
+  protected messagesLabel(): string {
+    const count = this.unread.conversations();
+    if (count === 0) {
+      return 'Messages';
+    }
+    return `Messages, ${count} ${count === 1 ? 'conversation' : 'conversations'} with unread messages`;
+  }
 
   protected favoritesLabel(): string {
     const count = this.favorites.count();

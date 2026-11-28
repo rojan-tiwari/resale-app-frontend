@@ -1,13 +1,14 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { AuthSession } from '../../core/auth/auth-session';
 import { ApiError, toApiError } from '../../core/models/api-error';
 import { Listing, ListingStatus } from '../../core/models/listing';
 import { Toasts } from '../../core/notifications/toasts';
 import { ListingApi } from '../../core/services/listing-api';
+import { MessagingApi } from '../../core/services/messaging-api';
 import { ListState, ListingList } from '../../shared/components/listing-list';
 import {
   conditionLabel,
@@ -197,6 +198,25 @@ const ADMIN_ONLY: readonly ListingStatus[] = ['REJECTED'];
                         >
                       </p>
                     }
+                    @if (!isOwner() && live()) {
+                      @if (signedIn()) {
+                        <button
+                          type="button"
+                          class="btn btn-primary mt-4 w-full"
+                          [disabled]="opening()"
+                          (click)="messageSeller(listing.id)"
+                        >
+                          {{ opening() ? 'Opening the chat…' : 'Message seller' }}
+                        </button>
+                      } @else if (anonymous()) {
+                        <a
+                          routerLink="/auth/login"
+                          [queryParams]="{ returnUrl: '/listings/' + listing.id }"
+                          class="btn btn-primary mt-4 w-full"
+                          >Sign in to message the seller</a
+                        >
+                      }
+                    }
                   </section>
 
                   @if (isOwner()) {
@@ -317,6 +337,8 @@ export class ListingDetail {
   private readonly toasts = inject(Toasts);
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly messagingApi = inject(MessagingApi);
+  private readonly router = inject(Router);
 
   /** Counts the loads of the related lists, so a slow answer for the ad the person already left cannot replace the current ones. */
   private relatedLoads = 0;
@@ -348,6 +370,12 @@ export class ListingDetail {
     const state = this.state();
     return state.kind === 'error' ? state.error.message : '';
   });
+
+  /** "Message seller" is a button for a signed-in person and a sign-in link for a visitor; neither is shown while the session is being restored. */
+  protected readonly signedIn = computed(() => this.session.status() === 'authenticated');
+  protected readonly anonymous = computed(() => this.session.status() === 'anonymous');
+  /** The chat is being opened: the button is disabled so a second click cannot start another request. */
+  protected readonly opening = signal(false);
 
   protected readonly isOwner = computed(() => {
     const listing = this.ad();
@@ -388,6 +416,21 @@ export class ListingDetail {
         return '';
     }
   });
+
+  /** Opens the person's conversation with the seller about this ad (or the one they already have) and goes to it. */
+  protected messageSeller(listingId: string): void {
+    if (this.opening()) {
+      return;
+    }
+    this.opening.set(true);
+    this.messagingApi.start(listingId).subscribe({
+      next: (conversation) => void this.router.navigate(['/messages', conversation.id]),
+      error: (error: unknown) => {
+        this.opening.set(false);
+        this.toasts.error(toApiError(error).message);
+      },
+    });
+  }
 
   /** The seller's buttons: exactly the moves the server allows now, minus the ones only administrators make. */
   protected readonly actions = computed<readonly OwnerAction[]>(() => {

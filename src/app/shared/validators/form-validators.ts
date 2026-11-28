@@ -45,6 +45,21 @@ export function trimmedLength(min: number, max: number): ValidatorFn {
 }
 
 /**
+ * At most `max` characters after trimming, where a character is what a person sees as one letter or emoji (a Unicode code point), the way the
+ * backend counts a message. `trimmedLength` counts UTF-16 units, so it would count an emoji twice. Reports the same `maxlength` error.
+ */
+export function maxCharacters(max: number): ValidatorFn {
+  return (control) => {
+    const value: unknown = control.value;
+    if (isEmpty(value) || typeof value !== 'string') {
+      return null;
+    }
+    const actualLength = Array.from(value.trim()).length;
+    return actualLength > max ? { maxlength: { requiredLength: max, actualLength } } : null;
+  };
+}
+
+/**
  * At most `max` bytes in UTF-8. The backend limits passwords to 72 bytes (BCrypt's limit); a Nepali letter takes
  * 3 bytes, so counting characters would let a long Devanagari password through.
  */
