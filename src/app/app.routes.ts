@@ -48,9 +48,16 @@ export const routes: Routes = [
   {
     // The signed-in person's conversations. The guard is a convenience: the API refuses these calls without a token.
     path: 'messages',
+    pathMatch: 'full',
     canActivate: [authGuard],
     title: 'Messages · ResaleMarket',
     loadComponent: () => import('./features/messaging/inbox').then((m) => m.Inbox),
+  },
+  {
+    path: 'messages/:id',
+    canActivate: [authGuard],
+    title: 'Chat · ResaleMarket',
+    loadComponent: () => import('./features/messaging/chat').then((m) => m.Chat),
   },
   {
     path: 'auth',
