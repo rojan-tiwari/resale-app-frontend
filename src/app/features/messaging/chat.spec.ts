@@ -127,6 +127,17 @@ describe('Chat', () => {
       expect(TestBed.inject(Title).getTitle()).toBe('Chat with Sita Sharma · ResaleMarket');
     });
 
+    it('shows the photo of the ad, or a picture icon when it has none, as a decoration', () => {
+      open(conversation({ listing: summary({ primaryImage: null }) }));
+      expect(root.querySelector('header img')).toBeNull();
+      expect(root.querySelector('header svg')).not.toBeNull();
+      fixture.destroy();
+
+      open(conversation());
+      expect(root.querySelector('header img')?.getAttribute('alt')).toBe('');
+      expect(root.querySelector('header svg')).toBeNull();
+    });
+
     it('shows the messages oldest first, each saying who wrote it for a screen reader', () => {
       open(conversation(), [
         mine('m-1', 'Is it still available?'),
