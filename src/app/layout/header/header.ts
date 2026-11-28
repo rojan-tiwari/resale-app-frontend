@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthSession } from '../../core/auth/auth-session';
 import { FavoritesStore } from '../../core/favorites/favorites-store';
+import { UnreadStore } from '../../core/messaging/unread-store';
 import { Logo } from '../../shared/components/logo';
 import { CategoryNav } from './category-nav';
 import { LocationPicker } from './location-picker';
@@ -12,7 +13,7 @@ import { UserMenu } from './user-menu';
 /**
  * Site header, in up to three rows. First the brand, the keyword search (a second copy under it on phones), the favourites heart,
  * "Post an ad" and the account area ("Sign in" and "Create account" for visitors, the user menu for signed-in people). Then the location
- * picker beside the search on phones. And a strip of category links. Notifications are added by the feature that delivers them. On phones the secondary links and "Create account" are hidden so "Sign in" fits (the logo links home, and the sign-in page links
+ * picker beside the search on phones. And a strip of category links. The Messages icon shows how many conversations have something unread. Notifications are added by the feature that delivers them. On phones the secondary links and "Create account" are hidden so "Sign in" fits (the logo links home, and the sign-in page links
  * to registration), and the header is not sticky there: three rows would cover too much of a small screen.
  */
 @Component({
@@ -64,7 +65,7 @@ import { UserMenu } from './user-menu';
           routerLink="/messages"
           routerLinkActive="bg-brand-50 text-brand-800"
           class="nav-link relative flex items-center gap-1 max-sm:px-2"
-          aria-label="Messages"
+          [attr.aria-label]="messagesLabel()"
         >
           <svg
             class="size-5"
@@ -79,6 +80,9 @@ import { UserMenu } from './user-menu';
               d="M4 5.5h16a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-8l-4.5 3.5V17H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z"
             />
           </svg>
+          @if (unread.conversations() > 0) {
+            <span class="badge badge-brand" aria-hidden="true">{{ unreadBadge() }}</span>
+          }
         </a>
         <a routerLink="/listings/new" class="btn btn-primary ml-1 whitespace-nowrap max-sm:px-3">
           <span class="sm:hidden">Post ad</span><span class="max-sm:hidden">Post an ad</span>
@@ -116,8 +120,23 @@ import { UserMenu } from './user-menu';
 export class Header {
   protected readonly session = inject(AuthSession);
   protected readonly favorites = inject(FavoritesStore);
+  protected readonly unread = inject(UnreadStore);
   protected readonly appName = environment.appName;
   protected readonly apiDocsUrl = environment.apiDocsUrl;
+
+  /** The number beside the Messages icon: how many conversations have something unread, at most "99+". */
+  protected unreadBadge(): string {
+    const count = this.unread.conversations();
+    return count > 99 ? '99+' : String(count);
+  }
+
+  protected messagesLabel(): string {
+    const count = this.unread.conversations();
+    if (count === 0) {
+      return 'Messages';
+    }
+    return `Messages, ${count} ${count === 1 ? 'conversation' : 'conversations'} with unread messages`;
+  }
 
   protected favoritesLabel(): string {
     const count = this.favorites.count();

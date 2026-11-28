@@ -38,6 +38,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { UnreadStore } from '../../core/messaging/unread-store';
 import { ApiError, toApiError } from '../../core/models/api-error';
 import { Conversation, Message, MessageRun } from '../../core/models/messaging';
 import { Toasts } from '../../core/notifications/toasts';
@@ -71,6 +72,7 @@ const NEAR_BOTTOM_PX = 80;
  */
 @Component({
   selector: 'app-chat',
+  host: { '(document:visibilitychange)': 'markReadIfSeen()' },
   imports: [RouterLink, ReactiveFormsModule, NepalDatePipe, NprPipe],
   template: `
     <section class="container-page max-w-3xl py-6 sm:py-8">
@@ -251,6 +253,7 @@ export class Chat {
   private readonly api = inject(MessagingApi);
   private readonly toasts = inject(Toasts);
   private readonly title = inject(Title);
+  private readonly unread = inject(UnreadStore);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -275,6 +278,8 @@ export class Chat {
   protected readonly pollFailing = signal(false);
   /** New messages arrived while the reader was further up. */
   protected readonly newBelow = signal(false);
+  /** The other person wrote something the reader has not been shown as read yet: told to the server as soon as the tab is in front. */
+  private unseen = false;
 
   protected readonly form = new FormGroup({
     body: new FormControl('', {
@@ -322,7 +327,7 @@ export class Chat {
     interval(POLL_INTERVAL_MS)
       .pipe(
         filter(() => this.state().kind === 'ready' && !this.document.hidden),
-        exhaustMap(() => this.fetchNewer()),
+        exhaustMap(() => this.fetchNewer().pipe(finalize(() => this.markReadIfSeen()))),
         takeUntilDestroyed(),
       )
       .subscribe();
@@ -416,11 +421,29 @@ export class Chat {
       this.newBelow.set(false);
       this.title.setTitle(`Chat with ${this.personName()} · ResaleMarket`);
       this.scrollToBottom();
+      this.unseen = state.conversation.unreadCount > 0 || state.run.content.some(isUnreadFromOther);
+      this.markReadIfSeen();
     } else {
       this.conversation.set(null);
       this.messages.set([]);
       this.hasOlder.set(false);
     }
+  }
+
+  /**
+   * Tells the server the reader has seen what the other person wrote (opening a conversation is what marks it read), and hands the new totals to the
+   * number on the Messages icon. Only while the tab is in front: a chat in a background tab has not been seen. A refused call is tried again at
+   * the next check, and when the tab comes back to the front.
+   */
+  protected markReadIfSeen(): void {
+    if (!this.unseen || this.document.hidden || this.state().kind !== 'ready') {
+      return;
+    }
+    this.unseen = false;
+    this.api.markRead(this.id()).subscribe({
+      next: (counts) => this.unread.apply(counts),
+      error: () => (this.unseen = true),
+    });
   }
 
   /** What arrived since the last message the chat has (the newest ones when it has none yet), and again while more is waiting. */
@@ -455,6 +478,9 @@ export class Chat {
     }
     const follow = this.nearBottom();
     this.messages.update((list) => [...list, ...fresh]);
+    if (fresh.some(isUnreadFromOther)) {
+      this.unseen = true;
+    }
     if (follow || fresh.every((message) => message.mine)) {
       this.scrollToBottom();
     } else {
@@ -503,4 +529,9 @@ function notBlank(control: AbstractControl): ValidationErrors | null {
   return typeof value === 'string' && value !== '' && value.trim() === ''
     ? { required: true }
     : null;
+}
+
+/** A message from the other person that the server does not know to have been read yet. */
+function isUnreadFromOther(message: Message): boolean {
+  return !message.mine && message.readAt === null;
 }

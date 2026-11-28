@@ -71,3 +71,11 @@ export interface MessageQuery {
   /** How many, 1 to 100 (the server's default is 30). */
   readonly size?: number;
 }
+
+/** What the signed-in person has not read yet, over all their conversations — mirrors the backend `UnreadCountsResponse`. */
+export interface UnreadCounts {
+  /** Messages the other people sent that the person has not read. */
+  readonly unreadMessages: number;
+  /** In how many conversations; the header shows this one. */
+  readonly unreadConversations: number;
+}
