@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config';
-import { Conversation, Message, MessageQuery, MessageRun } from '../models/messaging';
+import { Conversation, Message, MessageQuery, MessageRun, UnreadCounts } from '../models/messaging';
 import { Page } from '../models/page';
 
 /** The signed-in person's conversations with buyers and sellers. HTTP only: nothing is kept here. */
@@ -53,6 +53,19 @@ export class MessagingApi {
    */
   send(conversationId: string, body: string): Observable<Message> {
     return this.http.post<Message>(`${this.url(conversationId)}/messages`, { body });
+  }
+
+  /** What the person has not read, over all their conversations: the number on the Messages icon. Cheap, meant to be asked often. */
+  unreadCount(): Observable<UnreadCounts> {
+    return this.http.get<UnreadCounts>(`${this.baseUrl}/unread-count`);
+  }
+
+  /**
+   * Marks what the other person sent in the conversation as read (what opening it means). Harmless to repeat. Answers with what is
+   * still unread overall, so the badge can be updated without another request.
+   */
+  markRead(conversationId: string): Observable<UnreadCounts> {
+    return this.http.patch<UnreadCounts>(`${this.url(conversationId)}/read`, null);
   }
 
   private url(conversationId: string): string {
