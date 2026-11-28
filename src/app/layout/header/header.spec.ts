@@ -46,6 +46,42 @@ describe('Header account area', () => {
 
   it('has a Messages link for everyone; visitors are asked to sign in by the page itself', () => {
     expect(link('/messages')?.getAttribute('aria-label')).toBe('Messages');
+    expect(link('/messages')?.querySelector('.badge')).toBeNull();
+  });
+
+  describe('the number beside the Messages icon', () => {
+    const badge = () => link('/messages')?.querySelector('.badge');
+
+    it('shows how many conversations have something unread, and says so to a screen reader', () => {
+      startSignedIn(3);
+
+      expect(badge()?.textContent?.trim()).toBe('3');
+      expect(badge()?.getAttribute('aria-hidden')).toBe('true');
+      expect(link('/messages')?.getAttribute('aria-label')).toBe(
+        'Messages, 3 conversations with unread messages',
+      );
+    });
+
+    it('says "conversation" in the singular', () => {
+      startSignedIn(1);
+
+      expect(link('/messages')?.getAttribute('aria-label')).toBe(
+        'Messages, 1 conversation with unread messages',
+      );
+    });
+
+    it('shows nothing when everything is read', () => {
+      startSignedIn(0);
+
+      expect(badge()).toBeNull();
+      expect(link('/messages')?.getAttribute('aria-label')).toBe('Messages');
+    });
+
+    it('never shows more than 99+', () => {
+      startSignedIn(250);
+
+      expect(badge()?.textContent?.trim()).toBe('99+');
+    });
   });
   const trigger = () =>
     root.querySelector<HTMLButtonElement>('app-user-menu button[aria-controls]');
@@ -59,13 +95,22 @@ describe('Header account area', () => {
     fixture.detectChanges();
   }
 
-  function startSignedIn(): void {
+  function startSignedIn(unreadConversations = 0): void {
     session.restore();
     controller
       .expectOne('/api/v1/auth/refresh')
       .flush({ accessToken: 'access-1', tokenType: 'Bearer', expiresIn: 900, user: sita });
     fixture.detectChanges();
     answerFavoriteIds();
+    answerUnreadCount(unreadConversations);
+  }
+
+  /** A signed-in session also asks how many conversations have something unread (the number beside the Messages icon). */
+  function answerUnreadCount(unreadConversations = 0, unreadMessages = unreadConversations): void {
+    controller
+      .expectOne('/api/v1/conversations/unread-count')
+      .flush({ unreadMessages, unreadConversations });
+    fixture.detectChanges();
   }
 
   /** A signed-in session makes the favourites store load the ids of the saved ads (for the hearts and the number beside the heart icon). */
