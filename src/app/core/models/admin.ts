@@ -219,3 +219,47 @@ export interface ReportDecision {
 export const TAKE_DOWN_NOTE_MAX = 500;
 /** The longest note otherwise. */
 export const REPORT_NOTE_MAX = 1000;
+
+/** A category in the administrator's tree — mirrors the backend `AdminCategoryResponse`. Hidden categories are included. */
+export interface AdminCategory {
+  readonly id: number;
+  /** The top-level category this is a subcategory of; null for a top-level category. */
+  readonly parentId: number | null;
+  readonly name: string;
+  /** Its address (`mobiles-tablets`). */
+  readonly slug: string;
+  /** Icon key the web app maps to a drawing. */
+  readonly icon: string | null;
+  readonly description: string | null;
+  /** Position among its siblings, lowest first. */
+  readonly sortOrder: number;
+  /** False when it is hidden from the pickers and the public pages. */
+  readonly active: boolean;
+  /** Live listings filed under it; a top-level category counts those of its subcategories too. */
+  readonly liveListings: number;
+  /** Its subcategories in display order; empty for a subcategory. */
+  readonly children: readonly AdminCategory[];
+}
+
+/** Body of `POST /api/v1/admin/categories` and `PUT /api/v1/admin/categories/{id}` — mirrors the backend `CategoryRequest`. */
+export interface CategoryDraft {
+  /** The top-level category to add a subcategory to; null for a top-level one. Cannot be changed afterwards. */
+  readonly parentId: number | null;
+  readonly name: string;
+  /** Lower-case letters, digits and single hyphens; null makes one from the name (create) or keeps the one it has (edit). */
+  readonly slug: string | null;
+  readonly icon: string | null;
+  readonly description: string | null;
+  /** Null puts it last (create) or leaves it where it is (edit). */
+  readonly sortOrder: number | null;
+}
+
+/** What the category form allows; the server checks again and its answer wins. */
+export const CATEGORY_NAME_MIN = 2;
+export const CATEGORY_NAME_MAX = 100;
+export const CATEGORY_SLUG_MAX = 120;
+export const CATEGORY_ICON_MAX = 50;
+export const CATEGORY_DESCRIPTION_MAX = 300;
+export const CATEGORY_SORT_MAX = 100000;
+/** The same pattern the server enforces. */
+export const CATEGORY_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;

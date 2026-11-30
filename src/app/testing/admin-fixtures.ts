@@ -1,4 +1,4 @@
-import { AdminListing, AdminReport, AdminUser } from '../core/models/admin';
+import { AdminCategory, AdminListing, AdminReport, AdminUser } from '../core/models/admin';
 import { summary } from './listing-fixtures';
 
 /** Ready-made API answers for the administration specs: one place to keep them in step with the backend DTOs. */
@@ -49,6 +49,22 @@ export function adminReport(overrides: Partial<AdminReport> = {}): AdminReport {
     reporter: { id: 'u-5', displayName: 'Ram Thapa', email: 'ram@example.com', status: 'ACTIVE' },
     reviewer: null,
     listing: adminListing({ unhandledReports: 1 }),
+    ...overrides,
+  };
+}
+
+export function adminCategory(overrides: Partial<AdminCategory> = {}): AdminCategory {
+  return {
+    id: 1,
+    parentId: null,
+    name: 'Mobiles & Tablets',
+    slug: 'mobiles-tablets',
+    icon: 'smartphone',
+    description: 'Phones, tablets and accessories',
+    sortOrder: 10,
+    active: true,
+    liveListings: 12,
+    children: [],
     ...overrides,
   };
 }

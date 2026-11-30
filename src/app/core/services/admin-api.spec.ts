@@ -167,3 +167,59 @@ describe('AdminApi reports', () => {
     request.flush({});
   });
 });
+
+describe('AdminApi categories', () => {
+  let api: AdminApi;
+  let controller: HttpTestingController;
+  const draft = {
+    parentId: null,
+    name: 'Toys',
+    slug: null,
+    icon: null,
+    description: null,
+    sortOrder: null,
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    api = TestBed.inject(AdminApi);
+    controller = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => controller.verify());
+
+  it('reads the whole tree', () => {
+    api.categories().subscribe();
+
+    expect(controller.expectOne('/api/v1/admin/categories').request.method).toBe('GET');
+  });
+
+  it('creates with a POST of the draft', () => {
+    api.createCategory(draft).subscribe();
+
+    const request = controller.expectOne('/api/v1/admin/categories');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(draft);
+    request.flush({});
+  });
+
+  it('edits with a PUT of the draft', () => {
+    api.updateCategory(7, draft).subscribe();
+
+    const request = controller.expectOne('/api/v1/admin/categories/7');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual(draft);
+    request.flush({});
+  });
+
+  it('hides and shows with a PATCH', () => {
+    api.setCategoryActive(7, false).subscribe();
+
+    const request = controller.expectOne('/api/v1/admin/categories/7/active');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ active: false });
+    request.flush({});
+  });
+});

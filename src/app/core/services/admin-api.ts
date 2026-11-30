@@ -3,7 +3,9 @@ import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config';
 import {
+  AdminCategory,
   AdminListing,
+  CategoryDraft,
   AdminReport,
   AdminReportQuery,
   ReportDecision,
@@ -61,6 +63,28 @@ export class AdminApi {
     return this.http.get<Page<AdminListing>>(`${this.baseUrl}/listings`, {
       params: params({ ...query, page, size }),
     });
+  }
+
+  // --------------------------------------------------------------------------------------------------------- categories
+
+  /** The whole tree, hidden categories included, each with how many live listings it holds. */
+  categories(): Observable<AdminCategory[]> {
+    return this.http.get<AdminCategory[]>(`${this.baseUrl}/categories`);
+  }
+
+  /** Adds a category or, with `parentId`, a subcategory. 409 when a sibling has the name, 400 for a taken address or a parent that cannot have children. */
+  createCategory(draft: CategoryDraft): Observable<AdminCategory> {
+    return this.http.post<AdminCategory>(`${this.baseUrl}/categories`, draft);
+  }
+
+  /** Edits name, address, icon, description and position. A category never changes parent (400 if asked to). */
+  updateCategory(id: number, draft: CategoryDraft): Observable<AdminCategory> {
+    return this.http.put<AdminCategory>(`${this.baseUrl}/categories/${id}`, draft);
+  }
+
+  /** Hides a category from the pickers and public pages, or shows it again. 422 for a subcategory whose top-level category is hidden. */
+  setCategoryActive(id: number, active: boolean): Observable<AdminCategory> {
+    return this.http.patch<AdminCategory>(`${this.baseUrl}/categories/${id}/active`, { active });
   }
 
   // ------------------------------------------------------------------------------------------------------------- reports
