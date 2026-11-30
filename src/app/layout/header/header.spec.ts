@@ -227,6 +227,19 @@ describe('Header account area', () => {
       expect(panel()).toBeNull();
     });
 
+    it('links to the dashboard and closes the menu when the link is used', () => {
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      trigger()?.click();
+      fixture.detectChanges();
+      const dashboard = panel()?.querySelector<HTMLAnchorElement>('a[href="/dashboard"]');
+
+      expect(dashboard?.textContent).toContain('Dashboard');
+      dashboard?.click();
+      fixture.detectChanges();
+
+      expect(panel()).toBeNull();
+    });
+
     it('has no administration link for an ordinary member', () => {
       trigger()?.click();
       fixture.detectChanges();

@@ -15,6 +15,7 @@ import {
   AuditLogEntry,
   AuditLogQuery,
 } from '../models/admin';
+import { AdminDashboard } from '../models/dashboard';
 import { Page } from '../models/page';
 
 /**
@@ -25,6 +26,13 @@ import { Page } from '../models/page';
 export class AdminApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${inject(API_BASE_URL)}/admin`;
+
+  // ------------------------------------------------------------------------------------------------------------ overview
+
+  /** Accounts, listings, reports and messages, the last 14 days day by day, the categories with the most ads, and the latest actions. */
+  dashboard(): Observable<AdminDashboard> {
+    return this.http.get<AdminDashboard>(`${this.baseUrl}/dashboard`);
+  }
 
   // ------------------------------------------------------------------------------------------------------------- accounts
 
