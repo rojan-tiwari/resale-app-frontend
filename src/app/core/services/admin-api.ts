@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config';
-import { AuditLogEntry, AuditLogQuery } from '../models/admin';
+import { AdminUser, AdminUserQuery, AuditLogEntry, AuditLogQuery } from '../models/admin';
 import { Page } from '../models/page';
 
 /**
@@ -13,6 +13,35 @@ import { Page } from '../models/page';
 export class AdminApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${inject(API_BASE_URL)}/admin`;
+
+  // ------------------------------------------------------------------------------------------------------------- accounts
+
+  /** Accounts, newest first. Every filter is optional and they combine. */
+  users(query: AdminUserQuery = {}, page = 0, size = 20): Observable<Page<AdminUser>> {
+    return this.http.get<Page<AdminUser>>(`${this.baseUrl}/users`, {
+      params: params({ ...query, page, size }),
+    });
+  }
+
+  /**
+   * Suspends an account (the reason is required and goes on the audit trail). 404 for an unknown account, 409 when it is suspended already, 422 for an
+   * administrator's account (including the caller's own) or a deleted one.
+   */
+  suspendUser(id: string, reason: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(`${this.baseUrl}/users/${encodeURIComponent(id)}/suspend`, {
+      reason,
+    });
+  }
+
+  /** Lifts a suspension. 409 when the account is not suspended, 422 when it was deleted. */
+  reactivateUser(id: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(
+      `${this.baseUrl}/users/${encodeURIComponent(id)}/reactivate`,
+      null,
+    );
+  }
+
+  // --------------------------------------------------------------------------------------------------------- audit trail
 
   /** The audit trail, newest first. Every filter is optional. */
   auditLogs(query: AuditLogQuery = {}, page = 0, size = 20): Observable<Page<AuditLogEntry>> {

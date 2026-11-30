@@ -9,7 +9,12 @@ export const ADMIN_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./admin-layout').then((m) => m.AdminLayout),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'audit-log' },
+      { path: '', pathMatch: 'full', redirectTo: 'users' },
+      {
+        path: 'users',
+        title: 'Accounts · Administration · ResaleMarket',
+        loadComponent: () => import('./admin-users').then((m) => m.AdminUsers),
+      },
       {
         path: 'audit-log',
         title: 'Audit trail · Administration · ResaleMarket',

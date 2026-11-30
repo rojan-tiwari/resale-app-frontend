@@ -78,3 +78,74 @@ export interface AuditLogQuery {
   readonly targetId?: string | null;
   readonly actorId?: string | null;
 }
+
+/** The standing of an account — mirrors the backend `UserStatus`. */
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+
+/** Only administrators, or only accounts that are not — mirrors the backend `AdminRoleFilter`. */
+export type AdminRoleFilter = 'ADMINISTRATORS' | 'MEMBERS_ONLY';
+
+/** An account as an administrator sees it — mirrors the backend `AdminUserResponse`. It never contains a password or hash. */
+export interface AdminUser {
+  readonly id: string;
+  readonly email: string;
+  readonly displayName: string;
+  readonly phone: string | null;
+  readonly status: AccountStatus;
+  /** Role names such as `ROLE_USER` and `ROLE_ADMIN`, sorted. */
+  readonly roles: readonly string[];
+  /** ISO-8601 instants in UTC. */
+  readonly createdAt: string;
+  readonly lastLoginAt: string | null;
+  /** While the account is locked after wrong passwords. */
+  readonly lockedUntil: string | null;
+  readonly suspendedAt: string | null;
+  readonly suspensionReason: string | null;
+  /** Listings the public can see now. */
+  readonly liveListings: number;
+  /** All listings, whatever their status. */
+  readonly totalListings: number;
+}
+
+/** What the accounts screen may narrow the list by; every part is optional. */
+export interface AdminUserQuery {
+  /** Part of an e-mail address or a name, or a whole account id. */
+  readonly query?: string | null;
+  readonly status?: AccountStatus | null;
+  readonly role?: AdminRoleFilter | null;
+}
+
+/** The statuses and roles the accounts screen can filter by. */
+export const ACCOUNT_STATUS_OPTIONS: readonly {
+  readonly value: AccountStatus;
+  readonly label: string;
+}[] = [
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'SUSPENDED', label: 'Suspended' },
+  { value: 'DELETED', label: 'Deleted' },
+];
+
+export const ADMIN_ROLE_OPTIONS: readonly {
+  readonly value: AdminRoleFilter;
+  readonly label: string;
+}[] = [
+  { value: 'ADMINISTRATORS', label: 'Administrators' },
+  { value: 'MEMBERS_ONLY', label: 'Members' },
+];
+
+export function accountStatusLabel(status: AccountStatus): string {
+  return ACCOUNT_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
+}
+
+/** The badge class of an account status (see `styles.css`). The words always say the status too: colour is never the only signal. */
+export function accountStatusBadgeClass(status: AccountStatus): string {
+  return status === 'ACTIVE'
+    ? 'badge-success'
+    : status === 'SUSPENDED'
+      ? 'badge-danger'
+      : 'badge-neutral';
+}
+
+export function isAdministrator(user: Pick<AdminUser, 'roles'>): boolean {
+  return user.roles.includes('ROLE_ADMIN');
+}

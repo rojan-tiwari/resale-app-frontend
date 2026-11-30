@@ -59,3 +59,50 @@ describe('AdminApi', () => {
     });
   });
 });
+
+describe('AdminApi accounts', () => {
+  let api: AdminApi;
+  let controller: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    api = TestBed.inject(AdminApi);
+    controller = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => controller.verify());
+
+  it('lists accounts with only the filters that are set', () => {
+    api.users({ query: 'sita', status: 'SUSPENDED', role: null }, 1, 10).subscribe();
+
+    controller
+      .expectOne('/api/v1/admin/users?query=sita&status=SUSPENDED&page=1&size=10')
+      .flush({ content: [] });
+  });
+
+  it('suspends with the reason in the body', () => {
+    api.suspendUser('u-1', 'Spam').subscribe();
+
+    const request = controller.expectOne('/api/v1/admin/users/u-1/suspend');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ reason: 'Spam' });
+    request.flush({});
+  });
+
+  it('reactivates with a POST and no body', () => {
+    api.reactivateUser('u-1').subscribe();
+
+    const request = controller.expectOne('/api/v1/admin/users/u-1/reactivate');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toBeNull();
+    request.flush({});
+  });
+
+  it('keeps an odd id out of the path', () => {
+    api.reactivateUser('a/b').subscribe();
+
+    controller.expectOne('/api/v1/admin/users/a%2Fb/reactivate').flush({});
+  });
+});
