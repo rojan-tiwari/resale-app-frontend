@@ -1,0 +1,110 @@
+# ResaleMarket web server: serves the Angular app and forwards /api/ to the API, so the browser only ever talks to one origin
+# (which keeps the HttpOnly refresh cookie same-site and makes CORS unnecessary). TLS is terminated in front of this server; it sees HTTP.
+#
+# ${API_UPSTREAM} is filled in at start-up (default http://api:8080). nginx's own variables ($host, $uri, ...) are left alone: the entrypoint
+# only replaces variables that are set in the environment.
+
+# What the visitor's browser really used, as the API must see it: the scheme the TLS terminator saw, when it says so.
+map $http_x_forwarded_proto $forwarded_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
+
+# The visitor's address as the TLS terminator in front saw it, trusted only from private networks (the proxy), never from the internet.
+set_real_ip_from 10.0.0.0/8;
+set_real_ip_from 172.16.0.0/12;
+set_real_ip_from 192.168.0.0/16;
+real_ip_header X-Forwarded-For;
+real_ip_recursive on;
+
+# A flood limit per client address on /api/: 50 requests a second, with a burst of 100. It is far above what a person does (a chat polls every
+# five seconds), because many people can share one address (a mobile carrier or an office); it exists to stop a script, not to limit a member.
+# The API has its own, much tighter limits per member for everything that can be abused (signing in, posting, messaging, reporting).
+limit_req_zone $binary_remote_addr zone=api_flood:10m rate=50r/s;
+
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Eight photos of 5 MB each plus form fields are 45 MB of multipart body; the API's own limit is the one that answers politely.
+    client_max_body_size 50m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/javascript application/javascript application/json application/problem+json image/svg+xml;
+
+    # The same protection on every answer of this server (`always`: also on errors). A location that adds a header of its own repeats these,
+    # because nginx does not inherit add_header into a block that has one. Scripts only from this origin: the production build has no inline script.
+    # Styles allow 'unsafe-inline' because Angular adds the styles of its components as <style> elements at run time. Pictures may be blob: URLs
+    # (the previews of photos not sent yet).
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+    # The API. Nothing else of the API (actuator, API documentation) is reachable from outside.
+    location /api/ {
+        proxy_pass ${API_UPSTREAM};
+        proxy_http_version 1.1;
+        # $http_host, not $host: it keeps the port the visitor typed (https://shop.example:8443), so the API sees the same origin as the browser's
+        # Origin header and does not take an ordinary request of the site for a cross-origin one.
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        # Photos are streamed to the API as they arrive instead of being held here first.
+        proxy_request_buffering off;
+        limit_req zone=api_flood burst=100 nodelay;
+        limit_req_status 429;
+        error_page 429 = @too_many_requests;
+        # The API says what may be cached (a public category tree for five minutes, everything private no-store) and sends its own security
+        # headers. This `add_header` only stops nginx from adding the page's headers (its Content-Security-Policy is for the page, not for JSON);
+        # the API's own copy of nosniff is hidden so the answer carries it once.
+        proxy_hide_header X-Content-Type-Options;
+        add_header X-Content-Type-Options "nosniff" always;
+    }
+
+    # The same shape as every other error of the API (RFC 9457), so the web app shows its message like any other.
+    location @too_many_requests {
+        default_type application/problem+json;
+        add_header Retry-After "1" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "no-store" always;
+        return 429 '{"type":"about:blank","title":"Too Many Requests","status":429,"detail":"Too many requests from your connection. Please wait a moment and try again.","code":"TOO_MANY_REQUESTS"}';
+    }
+
+    # For the platform's health check only.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Files with a hash in their name never change: cache them for a year. (favicon.svg has no hash and is not matched.)
+    location ~* "^/[^/]+-[A-Za-z0-9_]{8}\.(js|css)$" {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+        try_files $uri =404;
+    }
+
+    # The page itself must be asked for again every time, so a new release is picked up at once; every other path is the app's own route.
+    location / {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+        try_files $uri $uri/ /index.html;
+    }
+}
