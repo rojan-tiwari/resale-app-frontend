@@ -60,6 +60,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/messaging/chat').then((m) => m.Chat),
   },
   {
+    path: 'notifications',
+    canActivate: [authGuard],
+    title: 'Notifications · ResaleMarket',
+    loadComponent: () =>
+      import('./features/notifications/notifications').then((m) => m.Notifications),
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
