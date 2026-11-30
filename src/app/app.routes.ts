@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard } from './core/guards/auth.guard';
 
 /**
  * Every feature is lazy-loaded so the initial bundle stays small. Later phases add routes in the same style and
@@ -65,6 +65,12 @@ export const routes: Routes = [
     title: 'Notifications · ResaleMarket',
     loadComponent: () =>
       import('./features/notifications/notifications').then((m) => m.Notifications),
+  },
+  {
+    // Moderation and administration. The guard is a convenience: the API refuses every /admin call from anybody who is not an administrator.
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   {
     path: 'auth',

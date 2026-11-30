@@ -48,6 +48,11 @@ import { toApiError } from '../../core/models/api-error';
         <a routerLink="/profile" class="btn btn-secondary mt-2 w-full" (click)="open.set(false)"
           >Your profile</a
         >
+        @if (session.isAdmin()) {
+          <a routerLink="/admin" class="btn btn-secondary mt-2 w-full" (click)="open.set(false)"
+            >Administration</a
+          >
+        }
         <button type="button" class="btn btn-secondary mt-2 w-full" (click)="signOut()">
           Sign out
         </button>
