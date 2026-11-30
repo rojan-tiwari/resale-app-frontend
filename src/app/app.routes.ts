@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard } from './core/guards/auth.guard';
 
 /**
  * Every feature is lazy-loaded so the initial bundle stays small. Later phases add routes in the same style and
@@ -40,6 +40,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/search/search').then((m) => m.Search),
   },
   {
+    // The signed-in person's overview of their ads. The guard is a convenience: the API refuses the call without a token.
+    path: 'dashboard',
+    canActivate: [authGuard],
+    title: 'Your dashboard · ResaleMarket',
+    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
     path: 'favorites',
     canActivate: [authGuard],
     title: 'Your favourites · ResaleMarket',
@@ -58,6 +65,19 @@ export const routes: Routes = [
     canActivate: [authGuard],
     title: 'Chat · ResaleMarket',
     loadComponent: () => import('./features/messaging/chat').then((m) => m.Chat),
+  },
+  {
+    path: 'notifications',
+    canActivate: [authGuard],
+    title: 'Notifications · ResaleMarket',
+    loadComponent: () =>
+      import('./features/notifications/notifications').then((m) => m.Notifications),
+  },
+  {
+    // Moderation and administration. The guard is a convenience: the API refuses every /admin call from anybody who is not an administrator.
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   {
     path: 'auth',

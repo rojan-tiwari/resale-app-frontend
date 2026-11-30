@@ -39,15 +39,23 @@ import { toApiError } from '../../core/models/api-error';
       <div id="user-menu-panel" class="card absolute right-0 z-50 mt-2 w-64 p-4">
         <p class="truncate font-semibold text-slate-900">{{ session.user()?.displayName }}</p>
         <p class="mt-0.5 text-sm break-all text-slate-600">{{ session.user()?.email }}</p>
+        <a routerLink="/dashboard" class="btn btn-secondary mt-4 w-full" (click)="open.set(false)"
+          >Dashboard</a
+        >
         <a
           routerLink="/listings/mine"
-          class="btn btn-secondary mt-4 w-full"
+          class="btn btn-secondary mt-2 w-full"
           (click)="open.set(false)"
           >My ads</a
         >
         <a routerLink="/profile" class="btn btn-secondary mt-2 w-full" (click)="open.set(false)"
           >Your profile</a
         >
+        @if (session.isAdmin()) {
+          <a routerLink="/admin" class="btn btn-secondary mt-2 w-full" (click)="open.set(false)"
+            >Administration</a
+          >
+        }
         <button type="button" class="btn btn-secondary mt-2 w-full" (click)="signOut()">
           Sign out
         </button>
