@@ -5,6 +5,7 @@ import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { problemDetailInterceptor } from '../../core/interceptors/problem-detail.interceptor';
 import { UnreadStore } from '../../core/messaging/unread-store';
+import { NotificationStore } from '../../core/notifications/notification-store';
 import { Conversation, Message } from '../../core/models/messaging';
 import { summary } from '../../testing/listing-fixtures';
 import { CONVERSATION_ID, conversation, message } from '../../testing/messaging-fixtures';
@@ -27,9 +28,11 @@ describe('Chat', () => {
   let controller: HttpTestingController;
   let root: HTMLElement;
   let unread: { apply: ReturnType<typeof vi.fn> };
+  let notifications: { refresh: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     unread = { apply: vi.fn() };
+    notifications = { refresh: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [Chat],
       providers: [
@@ -37,6 +40,7 @@ describe('Chat', () => {
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
         provideHttpClientTesting(),
         { provide: UnreadStore, useValue: unread },
+        { provide: NotificationStore, useValue: notifications },
       ],
     }).compileComponents();
     controller = TestBed.inject(HttpTestingController);
@@ -636,6 +640,7 @@ describe('Chat', () => {
       call.flush(totals);
 
       expect(unread.apply).toHaveBeenCalledWith(totals);
+      expect(notifications.refresh).toHaveBeenCalledTimes(1); // the conversation's "new message" notification was marked read on the server too
     });
 
     it('does nothing when everything was already read', () => {
@@ -643,6 +648,7 @@ describe('Chat', () => {
 
       controller.expectNone(readUrl);
       expect(unread.apply).not.toHaveBeenCalled();
+      expect(notifications.refresh).not.toHaveBeenCalled();
     });
 
     it("does nothing for the reader's own messages that the other person has not read", () => {

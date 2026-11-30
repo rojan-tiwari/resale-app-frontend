@@ -39,6 +39,7 @@ import {
   tap,
 } from 'rxjs';
 import { UnreadStore } from '../../core/messaging/unread-store';
+import { NotificationStore } from '../../core/notifications/notification-store';
 import { ApiError, toApiError } from '../../core/models/api-error';
 import { Conversation, Message, MessageRun } from '../../core/models/messaging';
 import { Toasts } from '../../core/notifications/toasts';
@@ -268,6 +269,7 @@ export class Chat {
   private readonly toasts = inject(Toasts);
   private readonly title = inject(Title);
   private readonly unread = inject(UnreadStore);
+  private readonly notifications = inject(NotificationStore);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -455,7 +457,11 @@ export class Chat {
     }
     this.unseen = false;
     this.api.markRead(this.id()).subscribe({
-      next: (counts) => this.unread.apply(counts),
+      next: (counts) => {
+        this.unread.apply(counts);
+        // Opening the chat also marks the conversation's "new message" notification as read, on the server.
+        this.notifications.refresh();
+      },
       error: () => (this.unseen = true),
     });
   }

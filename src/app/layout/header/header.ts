@@ -4,6 +4,7 @@ import { environment } from '../../../environments/environment';
 import { AuthSession } from '../../core/auth/auth-session';
 import { FavoritesStore } from '../../core/favorites/favorites-store';
 import { UnreadStore } from '../../core/messaging/unread-store';
+import { NotificationStore } from '../../core/notifications/notification-store';
 import { Logo } from '../../shared/components/logo';
 import { CategoryNav } from './category-nav';
 import { LocationPicker } from './location-picker';
@@ -15,7 +16,7 @@ import { UserMenu } from './user-menu';
  * "Create account" for visitors, the user menu for signed-in people); on a wide screen (from 1024px) the keyword search and the place picker share
  * that row. Below that they have a row of their own, so the search is never squeezed: tablets and phones alike. Then a strip of category links.
  * The heart and the Messages icon each show a number laid over their corner (saved ads, conversations with something unread), so the row does not grow with it.
- * Notifications are added by the feature that delivers them. On phones the brand shows only its mark and "Create account" is hidden so "Sign in" fits (the logo
+ * A signed-in person also has a bell for their notifications, with its own number. On phones the brand shows only its mark and "Create account" is hidden so "Sign in" fits (the logo
  * links home, and the sign-in page links to registration). The header sticks to the top only from 1024px: three rows would cover too much of a smaller screen.
  */
 @Component({
@@ -86,6 +87,31 @@ import { UserMenu } from './user-menu';
             <span class="badge-counter" aria-hidden="true">{{ unreadBadge() }}</span>
           }
         </a>
+        @if (session.status() === 'authenticated') {
+          <a
+            routerLink="/notifications"
+            routerLinkActive="bg-brand-50 text-brand-800"
+            class="nav-link relative flex items-center gap-1 max-sm:px-2"
+            [attr.aria-label]="notificationsLabel()"
+          >
+            <svg
+              class="size-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z" />
+              <path d="M10 19a2 2 0 0 0 4 0" />
+            </svg>
+            @if (notifications.unread() > 0) {
+              <span class="badge-counter" aria-hidden="true">{{ notificationsBadge() }}</span>
+            }
+          </a>
+        }
         <a routerLink="/listings/new" class="btn btn-primary ml-1 whitespace-nowrap max-sm:px-3">
           <span class="sm:hidden">Post ad</span><span class="max-sm:hidden">Post an ad</span>
         </a>
@@ -123,6 +149,7 @@ export class Header {
   protected readonly session = inject(AuthSession);
   protected readonly favorites = inject(FavoritesStore);
   protected readonly unread = inject(UnreadStore);
+  protected readonly notifications = inject(NotificationStore);
   protected readonly appName = environment.appName;
   protected readonly apiDocsUrl = environment.apiDocsUrl;
 
@@ -138,6 +165,17 @@ export class Header {
       return 'Messages';
     }
     return `Messages, ${count} ${count === 1 ? 'conversation' : 'conversations'} with unread messages`;
+  }
+
+  /** The number beside the bell: how many notifications are unread, at most "99+". */
+  protected notificationsBadge(): string {
+    const count = this.notifications.unread();
+    return count > 99 ? '99+' : String(count);
+  }
+
+  protected notificationsLabel(): string {
+    const count = this.notifications.unread();
+    return count === 0 ? 'Notifications' : `Notifications, ${count} unread`;
   }
 
   protected favoritesLabel(): string {

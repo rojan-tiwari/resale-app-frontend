@@ -95,7 +95,7 @@ describe('Header account area', () => {
     fixture.detectChanges();
   }
 
-  function startSignedIn(unreadConversations = 0): void {
+  function startSignedIn(unreadConversations = 0, unreadNotifications = 0): void {
     session.restore();
     controller
       .expectOne('/api/v1/auth/refresh')
@@ -103,6 +103,13 @@ describe('Header account area', () => {
     fixture.detectChanges();
     answerFavoriteIds();
     answerUnreadCount(unreadConversations);
+    answerNotificationCount(unreadNotifications);
+  }
+
+  /** A signed-in session also asks how many notifications are unread (the number beside the bell). */
+  function answerNotificationCount(unread = 0): void {
+    controller.expectOne('/api/v1/notifications/unread-count').flush({ unread });
+    fixture.detectChanges();
   }
 
   /** A signed-in session also asks how many conversations have something unread (the number beside the Messages icon). */
@@ -152,6 +159,38 @@ describe('Header account area', () => {
     expect(link('/auth/register')).toBeNull();
     expect(trigger()?.textContent).toContain('Sita Sharma');
     expect(trigger()?.textContent).toContain('S');
+  });
+
+  describe('the bell', () => {
+    const bell = () => link('/notifications');
+    const badge = () => bell()?.querySelector('.badge-counter');
+
+    it('is not shown to a visitor: there is nothing to be notified about without an account', () => {
+      startAnonymous();
+
+      expect(bell()).toBeNull();
+    });
+
+    it('is shown to a signed-in person, with no number when everything is read', () => {
+      startSignedIn(0, 0);
+
+      expect(bell()?.getAttribute('aria-label')).toBe('Notifications');
+      expect(badge()).toBeNull();
+    });
+
+    it('shows how many notifications are unread, and says so to a screen reader', () => {
+      startSignedIn(0, 4);
+
+      expect(badge()?.textContent?.trim()).toBe('4');
+      expect(badge()?.getAttribute('aria-hidden')).toBe('true');
+      expect(bell()?.getAttribute('aria-label')).toBe('Notifications, 4 unread');
+    });
+
+    it('never shows more than 99+', () => {
+      startSignedIn(0, 1200);
+
+      expect(badge()?.textContent?.trim()).toBe('99+');
+    });
   });
 
   describe('user menu', () => {
