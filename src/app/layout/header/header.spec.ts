@@ -227,6 +227,22 @@ describe('Header account area', () => {
       expect(panel()).toBeNull();
     });
 
+    it('has no administration link for an ordinary member', () => {
+      trigger()?.click();
+      fixture.detectChanges();
+
+      expect(panel()?.querySelector('a[href="/admin"]')).toBeNull();
+    });
+
+    it('offers administrators a link to the administration area', () => {
+      TestBed.inject(AuthSession).updateUser({ ...sita, roles: ['ROLE_ADMIN', 'ROLE_USER'] });
+      fixture.detectChanges();
+      trigger()?.click();
+      fixture.detectChanges();
+
+      expect(panel()?.querySelector('a[href="/admin"]')?.textContent).toContain('Administration');
+    });
+
     it('links to the profile page and closes the menu when the link is used', () => {
       // This spec has no routes; only the request to navigate matters here.
       const navigateByUrl = vi

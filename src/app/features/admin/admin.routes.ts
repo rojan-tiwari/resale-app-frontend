@@ -1,0 +1,20 @@
+import { Routes } from '@angular/router';
+
+/**
+ * The administration area, lazy-loaded under `/admin` behind `adminGuard` (see `app.routes.ts`). Every page is inside `AdminLayout`, which
+ * adds the title and the links between the pages. The guard is a convenience: the server checks the role on every request.
+ */
+export const ADMIN_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./admin-layout').then((m) => m.AdminLayout),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'audit-log' },
+      {
+        path: 'audit-log',
+        title: 'Audit trail · Administration · ResaleMarket',
+        loadComponent: () => import('./audit-log').then((m) => m.AuditLog),
+      },
+    ],
+  },
+];
