@@ -6,6 +6,7 @@ export const ADMIN_PAGES: readonly { readonly path: string; readonly label: stri
   { path: 'users', label: 'Accounts' },
   { path: 'listings', label: 'Listings' },
   { path: 'reports', label: 'Reports' },
+  { path: 'categories', label: 'Categories' },
   { path: 'audit-log', label: 'Audit trail' },
 ];
 
