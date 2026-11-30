@@ -40,6 +40,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/search/search').then((m) => m.Search),
   },
   {
+    // The signed-in person's overview of their ads. The guard is a convenience: the API refuses the call without a token.
+    path: 'dashboard',
+    canActivate: [authGuard],
+    title: 'Your dashboard · ResaleMarket',
+    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
     path: 'favorites',
     canActivate: [authGuard],
     title: 'Your favourites · ResaleMarket',

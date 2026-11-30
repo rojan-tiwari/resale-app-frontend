@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 /** The pages of the administration area, in the order they are offered. Each feature adds its own entry. */
 export const ADMIN_PAGES: readonly { readonly path: string; readonly label: string }[] = [
+  { path: 'dashboard', label: 'Overview' },
   { path: 'users', label: 'Accounts' },
   { path: 'listings', label: 'Listings' },
   { path: 'reports', label: 'Reports' },
