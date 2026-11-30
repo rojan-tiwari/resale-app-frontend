@@ -4,6 +4,9 @@ import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config';
 import {
   AdminListing,
+  AdminReport,
+  AdminReportQuery,
+  ReportDecision,
   AdminListingQuery,
   AdminUser,
   AdminUserQuery,
@@ -58,6 +61,26 @@ export class AdminApi {
     return this.http.get<Page<AdminListing>>(`${this.baseUrl}/listings`, {
       params: params({ ...query, page, size }),
     });
+  }
+
+  // ------------------------------------------------------------------------------------------------------------- reports
+
+  /** The queue: reports waiting for a decision come oldest first, handled ones newest first. */
+  reports(query: AdminReportQuery = {}, page = 0, size = 20): Observable<Page<AdminReport>> {
+    return this.http.get<Page<AdminReport>>(`${this.baseUrl}/reports`, {
+      params: params({ ...query, page, size }),
+    });
+  }
+
+  /**
+   * Decides on a report. 400 for a take-down without a note the seller can read, 404 for an unknown report, 422 when it was already handled (it is final).
+   * The reporter is notified and the decision is audited by the server.
+   */
+  decideReport(id: string, decision: ReportDecision): Observable<AdminReport> {
+    return this.http.patch<AdminReport>(
+      `${this.baseUrl}/reports/${encodeURIComponent(id)}`,
+      decision,
+    );
   }
 
   // --------------------------------------------------------------------------------------------------------- audit trail

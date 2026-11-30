@@ -1,4 +1,4 @@
-import { AdminListing, AdminUser } from '../core/models/admin';
+import { AdminListing, AdminReport, AdminUser } from '../core/models/admin';
 import { summary } from './listing-fixtures';
 
 /** Ready-made API answers for the administration specs: one place to keep them in step with the backend DTOs. */
@@ -33,6 +33,22 @@ export function adminListing(overrides: Partial<AdminListing> = {}): AdminListin
     },
     rejectionReason: null,
     unhandledReports: 0,
+    ...overrides,
+  };
+}
+
+export function adminReport(overrides: Partial<AdminReport> = {}): AdminReport {
+  return {
+    id: 'r-1',
+    reason: 'SCAM_FRAUD',
+    description: 'Wants an advance payment',
+    status: 'OPEN',
+    createdAt: '2026-11-29T09:00:00Z',
+    reviewedAt: null,
+    resolutionNote: null,
+    reporter: { id: 'u-5', displayName: 'Ram Thapa', email: 'ram@example.com', status: 'ACTIVE' },
+    reviewer: null,
+    listing: adminListing({ unhandledReports: 1 }),
     ...overrides,
   };
 }

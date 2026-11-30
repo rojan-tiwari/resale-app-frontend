@@ -503,6 +503,41 @@ describe('ListingDetail', () => {
     });
   });
 
+  // --- reporting an ad ------------------------------------------------------------------------------------------------------
+
+  describe('reporting the ad', () => {
+    it('asks a visitor to sign in to report it, and brings them back to this ad', () => {
+      loaded();
+
+      const link = Array.from(root.querySelectorAll<HTMLAnchorElement>('a')).find((a) =>
+        a.textContent?.includes('Sign in to report this ad'),
+      );
+      expect(link?.getAttribute('href')).toBe(`/auth/login?returnUrl=%2Flistings%2F${LISTING_ID}`);
+    });
+
+    it('offers a signed-in person who is not the seller a button to report it', () => {
+      signedInAs.set({ id: 'someone-else' });
+      loaded();
+
+      expect(button('Report this ad')).toBeDefined();
+    });
+
+    it('offers the seller no way to report their own ad', () => {
+      signedInAs.set({ id: SELLER_ID });
+      loaded();
+
+      expect(button('Report this ad')).toBeUndefined();
+      expect(root.textContent).not.toContain('report this ad');
+    });
+
+    it('does not offer it for an ad that is not live', () => {
+      signedInAs.set({ id: 'someone-else' });
+      loaded(listingFixture({ status: 'SOLD' }));
+
+      expect(button('Report this ad')).toBeUndefined();
+    });
+  });
+
   // --- writing to the seller ----------------------------------------------------------------------------------------------
 
   describe('messaging the seller', () => {

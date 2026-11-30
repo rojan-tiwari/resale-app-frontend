@@ -5,6 +5,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 export const ADMIN_PAGES: readonly { readonly path: string; readonly label: string }[] = [
   { path: 'users', label: 'Accounts' },
   { path: 'listings', label: 'Listings' },
+  { path: 'reports', label: 'Reports' },
   { path: 'audit-log', label: 'Audit trail' },
 ];
 
