@@ -129,3 +129,41 @@ describe('AdminApi listings', () => {
       .flush({ content: [] });
   });
 });
+
+describe('AdminApi reports', () => {
+  let api: AdminApi;
+  let controller: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    api = TestBed.inject(AdminApi);
+    controller = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => controller.verify());
+
+  it('lists the queue with only the filters that are set', () => {
+    api.reports({ status: 'OPEN', reason: null, listingId: 'l-1' }, 0, 20).subscribe();
+
+    controller
+      .expectOne('/api/v1/admin/reports?status=OPEN&listingId=l-1&page=0&size=20')
+      .flush({ content: [] });
+  });
+
+  it('decides on a report with a PATCH carrying the decision', () => {
+    api
+      .decideReport('r-1', { status: 'RESOLVED', note: 'Photos copied', removeListing: true })
+      .subscribe();
+
+    const request = controller.expectOne('/api/v1/admin/reports/r-1');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({
+      status: 'RESOLVED',
+      note: 'Photos copied',
+      removeListing: true,
+    });
+    request.flush({});
+  });
+});

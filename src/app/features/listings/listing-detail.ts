@@ -22,6 +22,7 @@ import {
 import { NepalDatePipe } from '../../shared/pipes/nepal-date-pipe';
 import { NprPipe } from '../../shared/pipes/npr-pipe';
 import { ImageGallery } from './image-gallery';
+import { ReportAd } from './report-ad';
 
 type State =
   | { readonly kind: 'loading' }
@@ -49,7 +50,7 @@ const ADMIN_ONLY: readonly ListingStatus[] = ['REJECTED'];
  */
 @Component({
   selector: 'app-listing-detail',
-  imports: [RouterLink, ImageGallery, ListingList, NprPipe, NepalDatePipe],
+  imports: [RouterLink, ImageGallery, ListingList, NprPipe, NepalDatePipe, ReportAd],
   template: `
     <section class="container-page py-8 sm:py-12">
       @switch (state().kind) {
@@ -216,6 +217,7 @@ const ADMIN_ONLY: readonly ListingStatus[] = ['REJECTED'];
                           >Sign in to message the seller</a
                         >
                       }
+                      <app-report-ad class="mt-2" [listingId]="listing.id" />
                     }
                   </section>
 

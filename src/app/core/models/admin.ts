@@ -1,4 +1,5 @@
 import { ListingStatus, ListingSummary } from './listing';
+import { ReportReason, ReportStatus } from './report';
 
 /** What an administrator did — mirrors the backend `AuditAction`. */
 export type AuditAction =
@@ -178,3 +179,43 @@ export interface AdminListingQuery {
   readonly query?: string | null;
   readonly sellerId?: string | null;
 }
+
+/** A report in the administrator's queue — mirrors the backend `AdminReportResponse`. */
+export interface AdminReport {
+  readonly id: string;
+  readonly reason: ReportReason;
+  readonly description: string | null;
+  readonly status: ReportStatus;
+  /** ISO-8601 instants in UTC. */
+  readonly createdAt: string;
+  readonly reviewedAt: string | null;
+  readonly resolutionNote: string | null;
+  /** Who filed it; null when the account is unknown. */
+  readonly reporter: AdminUserSummary | null;
+  /** The administrator who last acted on it. */
+  readonly reviewer: AdminUserSummary | null;
+  /** The listing it is about, whatever its status now; null when it is unknown. */
+  readonly listing: AdminListing | null;
+}
+
+/** What the queue may be narrowed by; every part is optional. */
+export interface AdminReportQuery {
+  readonly status?: ReportStatus | null;
+  readonly reason?: ReportReason | null;
+  readonly listingId?: string | null;
+}
+
+/** An administrator's decision on a report — mirrors the backend `ReportReviewRequest`. */
+export interface ReportDecision {
+  /** `UNDER_REVIEW` takes it up, `RESOLVED` closes it as upheld, `DISMISSED` as unfounded. */
+  readonly status: Exclude<ReportStatus, 'OPEN'>;
+  /** Kept on the report and the audit trail; the seller reads it as the reason when the listing is taken down. */
+  readonly note: string | null;
+  /** With `RESOLVED`: reject the reported listing and close every other unhandled report about it. */
+  readonly removeListing: boolean;
+}
+
+/** The longest note the server accepts when the listing is taken down (it becomes the rejection reason the seller reads). */
+export const TAKE_DOWN_NOTE_MAX = 500;
+/** The longest note otherwise. */
+export const REPORT_NOTE_MAX = 1000;
