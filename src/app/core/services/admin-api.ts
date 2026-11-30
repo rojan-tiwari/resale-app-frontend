@@ -2,7 +2,14 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api-config';
-import { AdminUser, AdminUserQuery, AuditLogEntry, AuditLogQuery } from '../models/admin';
+import {
+  AdminListing,
+  AdminListingQuery,
+  AdminUser,
+  AdminUserQuery,
+  AuditLogEntry,
+  AuditLogQuery,
+} from '../models/admin';
 import { Page } from '../models/page';
 
 /**
@@ -39,6 +46,18 @@ export class AdminApi {
       `${this.baseUrl}/users/${encodeURIComponent(id)}/reactivate`,
       null,
     );
+  }
+
+  // ------------------------------------------------------------------------------------------------------------ listings
+
+  /**
+   * Listings in every status, newest first (the review queue, `status=PENDING_REVIEW`, oldest first). Approving, rejecting and taking a listing down
+   * go through `ListingApi.changeStatus`: the seller is told and the action is audited there.
+   */
+  listings(query: AdminListingQuery = {}, page = 0, size = 20): Observable<Page<AdminListing>> {
+    return this.http.get<Page<AdminListing>>(`${this.baseUrl}/listings`, {
+      params: params({ ...query, page, size }),
+    });
   }
 
   // --------------------------------------------------------------------------------------------------------- audit trail

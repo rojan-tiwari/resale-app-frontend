@@ -16,6 +16,7 @@ import { ApiError, toApiError } from '../../core/models/api-error';
 import { Page } from '../../core/models/page';
 import { Toasts } from '../../core/notifications/toasts';
 import { AdminApi } from '../../core/services/admin-api';
+import { RouterLink } from '@angular/router';
 import { Pager } from '../../shared/components/pager';
 import { NepalDatePipe } from '../../shared/pipes/nepal-date-pipe';
 
@@ -42,7 +43,7 @@ interface Acting {
  */
 @Component({
   selector: 'app-admin-users',
-  imports: [Pager, NepalDatePipe],
+  imports: [Pager, NepalDatePipe, RouterLink],
   template: `
     <h2 class="text-xl font-bold tracking-tight text-slate-900">Accounts</h2>
 
@@ -157,7 +158,14 @@ interface Acting {
                         </p>
                       }
                     </div>
-                    <div class="flex shrink-0 gap-2">
+                    <div class="flex shrink-0 flex-wrap gap-2">
+                      <a
+                        [routerLink]="['/admin/listings']"
+                        [queryParams]="{ seller: user.id }"
+                        class="btn btn-ghost"
+                        [attr.aria-label]="'Ads of ' + user.displayName"
+                        >Ads</a
+                      >
                       @if (canSuspend(user)) {
                         <button
                           type="button"

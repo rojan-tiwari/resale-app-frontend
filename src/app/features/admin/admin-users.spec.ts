@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AuthSession } from '../../core/auth/auth-session';
 import { problemDetailInterceptor } from '../../core/interceptors/problem-detail.interceptor';
 import { Toasts } from '../../core/notifications/toasts';
@@ -32,6 +33,7 @@ describe('AdminUsers', () => {
     await TestBed.configureTestingModule({
       imports: [AdminUsers],
       providers: [
+        provideRouter([]),
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
         provideHttpClientTesting(),
         { provide: AuthSession, useValue: { user: signal({ id: 'me' }) } },
@@ -98,6 +100,13 @@ describe('AdminUsers', () => {
     expect(text(mine.querySelector('h3'))).toContain('You');
     expect(text(other.querySelector('h3'))).toContain('Administrator');
     expect(text(other.querySelector('h3'))).not.toContain('You');
+  });
+
+  it('links every account to its ads', () => {
+    load([adminUser({ id: 'u-7', displayName: 'Ram Thapa' })]);
+
+    const link = rows()[0].querySelector<HTMLAnchorElement>('a[aria-label="Ads of Ram Thapa"]');
+    expect(link?.getAttribute('href')).toBe('/admin/listings?seller=u-7');
   });
 
   describe('who may be suspended', () => {

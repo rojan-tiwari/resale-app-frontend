@@ -16,6 +16,11 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./admin-users').then((m) => m.AdminUsers),
       },
       {
+        path: 'listings',
+        title: 'Listings · Administration · ResaleMarket',
+        loadComponent: () => import('./admin-listings').then((m) => m.AdminListings),
+      },
+      {
         path: 'audit-log',
         title: 'Audit trail · Administration · ResaleMarket',
         loadComponent: () => import('./audit-log').then((m) => m.AuditLog),
