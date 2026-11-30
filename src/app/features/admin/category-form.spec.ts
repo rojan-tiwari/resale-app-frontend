@@ -66,7 +66,7 @@ describe('CategoryForm', () => {
     beforeEach(() => create());
 
     it('says what it is for and labels every field', () => {
-      expect(text(root.querySelector('h4'))).toBe('Add a category');
+      expect(text(root.querySelector('[role="heading"]'))).toBe('Add a category');
       for (const [name, label] of [
         ['name', 'Name'],
         ['slug', 'Address'],
@@ -82,6 +82,15 @@ describe('CategoryForm', () => {
       expect(text(root.querySelector('#category-new-root-sortOrder-hint'))).toBe(
         'Lowest comes first. Left empty, it goes last.',
       );
+    });
+
+    it('has its heading at the level the page gives it, 4 by default', () => {
+      expect(root.querySelector('[role="heading"]')?.getAttribute('aria-level')).toBe('4');
+
+      fixture.componentRef.setInput('headingLevel', 3);
+      fixture.detectChanges();
+
+      expect(root.querySelector('[role="heading"]')?.getAttribute('aria-level')).toBe('3');
     });
 
     it('puts the cursor in the first field', async () => {
@@ -247,7 +256,7 @@ describe('CategoryForm', () => {
     it('names its parent and sends the parent with it', () => {
       create({ parent: adminCategory({ id: 3, name: 'Vehicles' }) });
 
-      expect(text(root.querySelector('h4'))).toBe('Add a subcategory to Vehicles');
+      expect(text(root.querySelector('[role="heading"]'))).toBe('Add a subcategory to Vehicles');
       type(field('name', 'new-3'), 'Cars');
       submit();
 
@@ -272,7 +281,7 @@ describe('CategoryForm', () => {
     it('shows the category as it is and keeps the address and position hints for editing', () => {
       create({ category: phones });
 
-      expect(text(root.querySelector('h4'))).toBe('Edit Phones');
+      expect(text(root.querySelector('[role="heading"]'))).toBe('Edit Phones');
       expect(field('name', '7').value).toBe('Phones');
       expect(field('slug', '7').value).toBe('phones');
       expect(field('sortOrder', '7').value).toBe('20');

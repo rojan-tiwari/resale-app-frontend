@@ -124,11 +124,30 @@ describe('AdminCategories', () => {
 
       button('Add a category')?.click();
       fixture.detectChanges();
-      expect(text(root.querySelector('app-category-form h4'))).toBe('Add a category');
+      expect(text(root.querySelector('app-category-form [role="heading"]'))).toBe('Add a category');
 
       button('Cancel')?.click();
       fixture.detectChanges();
       expect(root.querySelector('app-category-form')).toBeNull();
+    });
+
+    it('puts the heading of the top-level form directly under the page heading, and those inside a row one level lower', () => {
+      load();
+
+      button('Add a category')?.click();
+      button('Add a subcategory to Mobiles')?.click();
+      fixture.detectChanges();
+      expect(root.querySelectorAll('app-category-form')).toHaveLength(1); // one panel at a time
+
+      expect(
+        root.querySelector('app-category-form [role="heading"]')?.getAttribute('aria-level'),
+      ).toBe('4');
+      button('Cancel')?.click();
+      button('Add a category')?.click();
+      fixture.detectChanges();
+      expect(
+        root.querySelector('app-category-form [role="heading"]')?.getAttribute('aria-level'),
+      ).toBe('3');
     });
 
     it('opens the form for a subcategory under its parent', () => {
@@ -137,7 +156,9 @@ describe('AdminCategories', () => {
       button('Add a subcategory to Mobiles')?.click();
       fixture.detectChanges();
 
-      expect(text(root.querySelector('app-category-form h4'))).toBe('Add a subcategory to Mobiles');
+      expect(text(root.querySelector('app-category-form [role="heading"]'))).toBe(
+        'Add a subcategory to Mobiles',
+      );
     });
 
     it('saves, says so, and shows the tree as it is afterwards', () => {
@@ -176,7 +197,7 @@ describe('AdminCategories', () => {
       fixture.detectChanges();
 
       expect(root.querySelectorAll('app-category-form')).toHaveLength(1);
-      expect(text(root.querySelector('app-category-form h4'))).toBe('Edit Phones');
+      expect(text(root.querySelector('app-category-form [role="heading"]'))).toBe('Edit Phones');
       expect((root.querySelector('#category-2-name') as HTMLInputElement).value).toBe('Phones');
     });
 
@@ -189,7 +210,7 @@ describe('AdminCategories', () => {
       fixture.detectChanges();
 
       expect(root.querySelectorAll('app-category-form')).toHaveLength(1);
-      expect(text(root.querySelector('app-category-form h4'))).toBe('Edit Books');
+      expect(text(root.querySelector('app-category-form [role="heading"]'))).toBe('Edit Books');
     });
   });
 

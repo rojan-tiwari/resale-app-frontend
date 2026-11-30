@@ -158,7 +158,7 @@ interface Acting {
                         </p>
                       }
                     </div>
-                    <div class="flex shrink-0 flex-wrap gap-2">
+                    <div class="flex flex-wrap gap-2">
                       <a
                         [routerLink]="['/admin/listings']"
                         [queryParams]="{ seller: user.id }"

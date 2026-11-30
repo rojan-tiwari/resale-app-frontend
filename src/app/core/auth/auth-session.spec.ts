@@ -47,6 +47,9 @@ describe('AuthSession', () => {
   let controller: HttpTestingController;
 
   beforeEach(() => {
+    // Other specs (the place picker, the home page) keep a preference in web storage; this one asserts that signing in adds nothing to it, so it starts empty.
+    localStorage.clear();
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([problemDetailInterceptor])),
