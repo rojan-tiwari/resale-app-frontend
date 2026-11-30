@@ -106,3 +106,26 @@ describe('AdminApi accounts', () => {
     controller.expectOne('/api/v1/admin/users/a%2Fb/reactivate').flush({});
   });
 });
+
+describe('AdminApi listings', () => {
+  let api: AdminApi;
+  let controller: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    api = TestBed.inject(AdminApi);
+    controller = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => controller.verify());
+
+  it('lists listings with only the filters that are set', () => {
+    api.listings({ status: 'PENDING_REVIEW', query: '', sellerId: 'u-1' }, 0, 20).subscribe();
+
+    controller
+      .expectOne('/api/v1/admin/listings?status=PENDING_REVIEW&sellerId=u-1&page=0&size=20')
+      .flush({ content: [] });
+  });
+});

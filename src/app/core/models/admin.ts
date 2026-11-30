@@ -1,3 +1,5 @@
+import { ListingStatus, ListingSummary } from './listing';
+
 /** What an administrator did — mirrors the backend `AuditAction`. */
 export type AuditAction =
   | 'ADMIN_BOOTSTRAPPED'
@@ -107,6 +109,14 @@ export interface AdminUser {
   readonly totalListings: number;
 }
 
+/** Who somebody is, as an administrator's lists name them — mirrors the backend `AdminUserSummary`. */
+export interface AdminUserSummary {
+  readonly id: string;
+  readonly displayName: string;
+  readonly email: string;
+  readonly status: AccountStatus;
+}
+
 /** What the accounts screen may narrow the list by; every part is optional. */
 export interface AdminUserQuery {
   /** Part of an e-mail address or a name, or a whole account id. */
@@ -148,4 +158,23 @@ export function accountStatusBadgeClass(status: AccountStatus): string {
 
 export function isAdministrator(user: Pick<AdminUser, 'roles'>): boolean {
   return user.roles.includes('ROLE_ADMIN');
+}
+
+/** A listing in the administrator's list — mirrors the backend `AdminListingResponse`. */
+export interface AdminListing {
+  readonly listing: ListingSummary;
+  /** Who sells it, whatever the standing of their account; null when the account is unknown. */
+  readonly seller: AdminUserSummary | null;
+  /** Why a moderator rejected it; only while it is rejected. */
+  readonly rejectionReason: string | null;
+  /** Reports about it that still wait for a decision. */
+  readonly unhandledReports: number;
+}
+
+/** What the listings screen may narrow the list by; every part is optional. */
+export interface AdminListingQuery {
+  readonly status?: ListingStatus | null;
+  /** Part of a title, or a whole listing id. */
+  readonly query?: string | null;
+  readonly sellerId?: string | null;
 }
