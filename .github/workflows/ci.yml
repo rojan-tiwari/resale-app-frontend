@@ -1,0 +1,74 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [dev, main, "phase-*", "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Format, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Formatting (Prettier)
+        run: npx prettier --check "src/**/*.{ts,css,html}" --log-level warn || echo "::warning::Some files are not Prettier-formatted (see the log)"
+      - name: Unit tests
+        run: npm test -- --no-watch
+      - name: Production build
+        run: npm run build
+      - name: The build must not need an inline script (the web server forbids them)
+        run: |
+          if grep -q '<script>' dist/frontend/browser/index.html; then
+            echo "::error::dist/frontend/browser/index.html has an inline <script>; the Content-Security-Policy of the web server would block it"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-app
+          path: dist/frontend/browser
+          retention-days: 7
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Known vulnerabilities in what ships to the browser (high or critical fail the build)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Known vulnerabilities in the build tools (reported, not blocking)
+        run: npm audit --audit-level=high || echo "::warning::npm audit found issues in development dependencies"
+
+  image:
+    name: Container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: resalemarket-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
