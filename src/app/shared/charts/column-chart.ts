@@ -32,7 +32,8 @@ export interface ChartPoint {
         >
       </figcaption>
 
-      <div class="mt-3 flex gap-2">
+      <!-- Room above the plot for the top axis label and the value printed on the highest column, so neither runs into the title. -->
+      <div class="mt-8 flex gap-2">
         <div
           class="relative h-40 w-9 shrink-0 text-right text-xs text-slate-600"
           aria-hidden="true"

@@ -45,6 +45,7 @@ type Panel =
       <app-category-form
         class="mt-4"
         [parent]="null"
+        [headingLevel]="3"
         (saved)="saved($event)"
         (cancelled)="close()"
       />
@@ -127,7 +128,7 @@ type Panel =
             <p class="mt-0.5 text-sm break-words text-slate-700">{{ category.description }}</p>
           }
         </div>
-        <div class="flex shrink-0 flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2">
           @if (!parent) {
             <button
               type="button"

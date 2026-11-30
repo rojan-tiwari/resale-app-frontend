@@ -43,7 +43,13 @@ type FieldName = 'name' | 'slug' | 'icon' | 'description' | 'sortOrder';
       (ngSubmit)="submit()"
       novalidate
     >
-      <h4 class="text-sm font-semibold text-slate-900">{{ heading() }}</h4>
+      <p
+        role="heading"
+        [attr.aria-level]="headingLevel()"
+        class="text-sm font-semibold text-slate-900"
+      >
+        {{ heading() }}
+      </p>
 
       @if (submitError(); as message) {
         <p
@@ -181,6 +187,8 @@ export class CategoryForm {
 
   /** The category being edited, or null when one is being added. */
   readonly category = input<AdminCategory | null>(null);
+  /** The level of its heading in the page: 4 inside a category's row, 3 when the form stands directly under the page's own heading. */
+  readonly headingLevel = input<3 | 4>(4);
   /** The top-level category a subcategory is being added to, or null for a top-level one. */
   readonly parent = input<AdminCategory | null>(null);
 
