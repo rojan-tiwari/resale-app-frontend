@@ -54,7 +54,7 @@ type Panel =
     <div class="mt-6" aria-live="polite">
       @switch (state().kind) {
         @case ('loading') {
-          <div class="space-y-3" aria-busy="true" aria-label="Loading the categories">
+          <div class="space-y-3" role="status" aria-busy="true" aria-label="Loading the categories">
             @for (placeholder of placeholders; track placeholder) {
               <div class="skeleton h-20" aria-hidden="true"></div>
             }

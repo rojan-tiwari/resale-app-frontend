@@ -7,7 +7,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   imports: [RouterLink, RouterLinkActive],
   host: { class: 'block' },
   template: `
-    <nav aria-label="Account" class="flex gap-1 border-b border-slate-200">
+    <nav aria-label="Account" class="flex flex-wrap gap-x-1 border-b border-slate-200">
       <a
         routerLink="/profile"
         routerLinkActive="border-brand-600 text-brand-800"
