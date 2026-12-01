@@ -239,17 +239,15 @@ describe('AdminUsers', () => {
       type(textarea, 'x');
 
       submit();
-      controller
-        .expectOne('/api/v1/admin/users/u-1/suspend')
-        .flush(
-          {
-            title: 'x',
-            status: 400,
-            detail: 'bad',
-            errors: [{ field: 'reason', message: 'must be at most 500 characters' }],
-          },
-          { status: 400, statusText: 'x' },
-        );
+      controller.expectOne('/api/v1/admin/users/u-1/suspend').flush(
+        {
+          title: 'x',
+          status: 400,
+          detail: 'bad',
+          errors: [{ field: 'reason', message: 'must be at most 500 characters' }],
+        },
+        { status: 400, statusText: 'x' },
+      );
       fixture.detectChanges();
 
       expect(root.querySelector('li form [role="alert"]')?.textContent).toContain(
@@ -342,6 +340,128 @@ describe('AdminUsers', () => {
     });
   });
 
+  describe('giving and taking the administrator role', () => {
+    it('offers "Make administrator" to an active member and "Remove administrator" to another administrator, never to oneself', () => {
+      load([
+        adminUser({ id: 'u-1', displayName: 'Sita Sharma' }),
+        adminUser({ id: 'u-2', displayName: 'Ram Thapa', roles: ['ROLE_ADMIN', 'ROLE_USER'] }),
+        adminUser({ id: 'me', displayName: 'The Boss', roles: ['ROLE_ADMIN', 'ROLE_USER'] }),
+        adminUser({ id: 'u-4', displayName: 'Gone Away', status: 'SUSPENDED' }),
+      ]);
+
+      expect(button('Make Sita Sharma an administrator')).toBeDefined();
+      expect(button('Remove the administrator role of Ram Thapa')).toBeDefined();
+      expect(button('Make Ram Thapa an administrator')).toBeUndefined();
+      expect(button('Remove the administrator role of The Boss')).toBeUndefined();
+      expect(button('Make The Boss an administrator')).toBeUndefined();
+      expect(button('Make Gone Away an administrator')).toBeUndefined();
+    });
+
+    it('asks first, says what it means, and does nothing when cancelled', () => {
+      load([adminUser()]);
+
+      button('Make Sita Sharma an administrator')?.click();
+      fixture.detectChanges();
+      expect(root.querySelector('[role="alertdialog"]')?.textContent).toContain(
+        'Make Sita Sharma an administrator?',
+      );
+      controller.expectNone('/api/v1/admin/users/u-1/grant-admin');
+
+      button('Cancel')?.click();
+      fixture.detectChanges();
+      expect(root.querySelector('[role="alertdialog"]')).toBeNull();
+    });
+
+    it('makes the member an administrator once confirmed and shows the badge', () => {
+      load([adminUser()]);
+      button('Make Sita Sharma an administrator')?.click();
+      fixture.detectChanges();
+
+      button('Yes, make administrator')?.click();
+      const request = controller.expectOne('/api/v1/admin/users/u-1/grant-admin');
+      expect(request.request.method).toBe('POST');
+      request.flush(adminUser({ roles: ['ROLE_ADMIN', 'ROLE_USER'] }));
+      fixture.detectChanges();
+
+      expect(text(rows()[0].querySelector('h3'))).toContain('Administrator');
+      expect(toasts()).toContain('Sita Sharma is now an administrator.');
+      expect(button('Remove the administrator role of Sita Sharma')).toBeDefined();
+      expect(button('Make Sita Sharma an administrator')).toBeUndefined();
+    });
+
+    it('removes the role once confirmed', () => {
+      load([adminUser({ roles: ['ROLE_ADMIN', 'ROLE_USER'] })]);
+      button('Remove the administrator role of Sita Sharma')?.click();
+      fixture.detectChanges();
+      expect(root.querySelector('[role="alertdialog"]')?.textContent).toContain(
+        'ends on their very next request',
+      );
+
+      button('Yes, remove the role')?.click();
+      controller.expectOne('/api/v1/admin/users/u-1/revoke-admin').flush(adminUser());
+      fixture.detectChanges();
+
+      expect(toasts()).toContain('Sita Sharma is no longer an administrator.');
+      expect(button('Make Sita Sharma an administrator')).toBeDefined();
+    });
+
+    it('says what went wrong when somebody else got there first', () => {
+      load([adminUser()]);
+      button('Make Sita Sharma an administrator')?.click();
+      fixture.detectChanges();
+
+      button('Yes, make administrator')?.click();
+      controller
+        .expectOne('/api/v1/admin/users/u-1/grant-admin')
+        .flush(
+          { title: 'x', status: 409, detail: 'This account is an administrator already.' },
+          { status: 409, statusText: 'x' },
+        );
+      fixture.detectChanges();
+
+      expect(toasts()).toContain('This account is an administrator already.');
+      expect(root.querySelector('[role="alertdialog"]')).toBeNull();
+      controller
+        .expectOne(url())
+        .flush(pageOf([adminUser({ roles: ['ROLE_ADMIN', 'ROLE_USER'] })]));
+    });
+  });
+
+  describe('resetting two-step sign-in', () => {
+    it('is offered only for another account that uses two-step', () => {
+      load([
+        adminUser({ id: 'u-1', displayName: 'Sita Sharma', twoStepEnabled: true }),
+        adminUser({ id: 'u-2', displayName: 'Ram Thapa' }),
+        adminUser({ id: 'me', displayName: 'The Boss', twoStepEnabled: true }),
+      ]);
+
+      expect(button('Reset the two-step sign-in of Sita Sharma')).toBeDefined();
+      expect(button('Reset the two-step sign-in of Ram Thapa')).toBeUndefined();
+      expect(button('Reset the two-step sign-in of The Boss')).toBeUndefined();
+      expect(text(rows()[0].querySelector('h3'))).toContain('Two-step');
+      expect(text(rows()[1].querySelector('h3'))).not.toContain('Two-step');
+    });
+
+    it('asks first, then removes it and shows the badge gone', () => {
+      load([adminUser({ twoStepEnabled: true })]);
+      button('Reset the two-step sign-in of Sita Sharma')?.click();
+      fixture.detectChanges();
+      expect(root.querySelector('[role="alertdialog"]')?.textContent).toContain(
+        'lost both their phone and their recovery codes',
+      );
+      controller.expectNone('/api/v1/admin/users/u-1/reset-two-step');
+
+      button('Yes, reset two-step')?.click();
+      const request = controller.expectOne('/api/v1/admin/users/u-1/reset-two-step');
+      expect(request.request.method).toBe('POST');
+      request.flush(adminUser({ twoStepEnabled: false }));
+      fixture.detectChanges();
+
+      expect(toasts()).toContain('The two-step sign-in of Sita Sharma was removed.');
+      expect(text(rows()[0].querySelector('h3'))).not.toContain('Two-step');
+    });
+  });
+
   describe('searching and filtering', () => {
     it('searches when the form is submitted, from the first page, with the text trimmed', () => {
       load();
@@ -406,14 +526,12 @@ describe('AdminUsers', () => {
       button('Next')?.click();
       fixture.detectChanges();
 
-      controller
-        .expectOne(url('', 1))
-        .flush({
-          ...pageOf([adminUser({ id: 'u-2' })]),
-          page: 1,
-          totalPages: 2,
-          totalElements: 21,
-        });
+      controller.expectOne(url('', 1)).flush({
+        ...pageOf([adminUser({ id: 'u-2' })]),
+        page: 1,
+        totalPages: 2,
+        totalElements: 21,
+      });
     });
   });
 

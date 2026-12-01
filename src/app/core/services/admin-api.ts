@@ -61,6 +61,39 @@ export class AdminApi {
     );
   }
 
+  /**
+   * Makes an active member an administrator. 404 for an unknown account, 409 when it is an administrator already, 422 for a suspended or deleted one.
+   * The person gets the role in their token at its next renewal (within 15 minutes), but the administration area lets them in at once.
+   */
+  grantAdmin(id: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(
+      `${this.baseUrl}/users/${encodeURIComponent(id)}/grant-admin`,
+      null,
+    );
+  }
+
+  /**
+   * Takes the role from another administrator, effective on their very next request. 404 for an unknown account, 409 when it is not an administrator,
+   * 422 for the caller's own account (so the last administrator can never be removed), 403 when the caller lost the role in the meantime.
+   */
+  revokeAdmin(id: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(
+      `${this.baseUrl}/users/${encodeURIComponent(id)}/revoke-admin`,
+      null,
+    );
+  }
+
+  /**
+   * Removes the two-step sign-in of an account whose owner lost both the phone and the recovery codes: they sign in with the password alone and can set
+   * it up again. 404 for an unknown account, 409 when it does not use two-step, 422 for the caller's own account.
+   */
+  resetTwoStep(id: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(
+      `${this.baseUrl}/users/${encodeURIComponent(id)}/reset-two-step`,
+      null,
+    );
+  }
+
   // ------------------------------------------------------------------------------------------------------------ listings
 
   /**

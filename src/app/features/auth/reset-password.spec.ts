@@ -107,12 +107,12 @@ describe('ResetPassword', () => {
       controller.expectNone(RESET_URL);
     });
 
-    it('wants at least 8 characters and at most 72 bytes', () => {
+    it('wants at least 12 characters and at most 72 bytes', () => {
       const { fixture, root } = open('abc123');
 
       fill(root, 'short');
       submit(fixture);
-      expect(errorText(root, 'newPassword')).toBe('Use at least 8 characters.');
+      expect(errorText(root, 'newPassword')).toBe('Use at least 12 characters.');
 
       fill(root, 'क'.repeat(25)); // 25 characters, 75 bytes
       fixture.detectChanges();
@@ -192,13 +192,13 @@ describe('ResetPassword', () => {
           status: 400,
           detail: 'One or more fields are invalid.',
           code: 'VALIDATION_FAILED',
-          errors: [{ field: 'newPassword', message: 'must be at least 8 characters' }],
+          errors: [{ field: 'newPassword', message: 'must be at least 12 characters' }],
         },
         { status: 400, statusText: 'Bad Request' },
       );
       fixture.detectChanges();
 
-      expect(errorText(root, 'newPassword')).toBe('must be at least 8 characters');
+      expect(errorText(root, 'newPassword')).toBe('must be at least 12 characters');
       expect(root.querySelector('form')).not.toBeNull();
       expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
     });

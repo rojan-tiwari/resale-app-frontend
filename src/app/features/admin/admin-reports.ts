@@ -77,7 +77,7 @@ interface Acting {
     <div class="mt-6" aria-live="polite">
       @switch (state().kind) {
         @case ('loading') {
-          <div class="space-y-3" aria-busy="true" aria-label="Loading the reports">
+          <div class="space-y-3" role="status" aria-busy="true" aria-label="Loading the reports">
             @for (placeholder of placeholders; track placeholder) {
               <div class="skeleton h-32" aria-hidden="true"></div>
             }

@@ -7,12 +7,13 @@ import { toApiError } from '../../core/models/api-error';
 import { AuthApi } from '../../core/services/auth-api';
 import { FormSupport } from '../../shared/forms/form-support';
 import { fieldsMatch, maxUtf8Bytes } from '../../shared/validators/form-validators';
+import {
+  PASSWORD_HINT,
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MIN_LENGTH,
+} from '../../shared/validators/password-policy';
 
 type FieldName = 'newPassword' | 'confirmPassword';
-
-const PASSWORD_MIN_LENGTH = 8;
-/** BCrypt only looks at the first 72 bytes, so the backend refuses anything longer. */
-const PASSWORD_MAX_BYTES = 72;
 
 /**
  * The page the link in the reset e-mail opens (`/auth/reset-password?token=...`): choose a new password. The token is
@@ -77,7 +78,7 @@ const PASSWORD_MAX_BYTES = 72;
                 [attr.aria-invalid]="passwordError ? 'true' : null"
               />
               <p id="reset-newPassword-hint" class="mt-1.5 text-sm text-slate-600">
-                At least {{ passwordMinLength }} characters.
+                {{ passwordHint }}
               </p>
               <p id="reset-newPassword-error" class="field-error" [hidden]="!passwordError">
                 {{ passwordError }}
@@ -120,7 +121,7 @@ export class ResetPassword implements OnInit {
   /** Bound from the `?token=` query parameter (router input binding). Read once, in `ngOnInit`, then removed from the address. */
   readonly token = input<string>();
 
-  protected readonly passwordMinLength = PASSWORD_MIN_LENGTH;
+  protected readonly passwordHint = PASSWORD_HINT;
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {

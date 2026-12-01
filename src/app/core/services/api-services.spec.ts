@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { API_BASE_URL } from '../config/api-config';
-import { AuthResponse, LoginRequest, RegisterRequest } from '../models/auth';
+import { AuthResponse, LoginRequest, LoginResponse, RegisterRequest } from '../models/auth';
 import { SystemInfo } from '../models/system-info';
 import { User } from '../models/user';
 import { AuthApi } from './auth-api';
@@ -63,6 +63,7 @@ describe('API services', () => {
       password: 'correct horse',
       displayName: 'Sita Sharma',
       phone: null,
+      acceptTerms: true,
     };
     const created: User = {
       id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
@@ -110,9 +111,23 @@ describe('API services', () => {
       },
     };
 
+    it('loginTwoStep posts the challenge and the code to {base}/auth/login/two-step', () => {
+      let result: AuthResponse | undefined;
+
+      TestBed.inject(AuthApi)
+        .loginTwoStep({ challenge: 'c.d', code: '123456' })
+        .subscribe((value) => (result = value));
+      const http = controller.expectOne('/test/api/auth/login/two-step');
+      expect(http.request.method).toBe('POST');
+      expect(http.request.body).toEqual({ challenge: 'c.d', code: '123456' });
+      http.flush(response);
+
+      expect(result).toEqual(response);
+    });
+
     it('login posts the credentials to {base}/auth/login and returns the session', () => {
       const request: LoginRequest = { email: 'sita@example.com', password: 'correct horse' };
-      let result: AuthResponse | undefined;
+      let result: LoginResponse | undefined;
 
       TestBed.inject(AuthApi)
         .login(request)

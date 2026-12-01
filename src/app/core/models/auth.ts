@@ -8,6 +8,8 @@ export interface RegisterRequest {
   readonly displayName: string;
   /** A Nepali mobile number such as `9812345678` (with or without `+977`), or null to omit it. */
   readonly phone: string | null;
+  /** Must be true: the person has read and accepts the terms of use and the privacy notice. */
+  readonly acceptTerms: boolean;
 }
 
 /** Body of `POST /api/v1/auth/login` — mirrors the backend `LoginRequest`. */
@@ -47,4 +49,29 @@ export interface ChangePasswordRequest {
   /** Sent as typed (never trimmed). */
   readonly currentPassword: string;
   readonly newPassword: string;
+}
+
+/**
+ * Answer of the login when the account has two-step sign-in: the password was right, but there is no session yet.
+ * Send the `challenge` with a code from the authenticator app to `POST /auth/login/two-step`.
+ */
+export interface TwoStepChallenge {
+  readonly twoStepRequired: true;
+  readonly challenge: string;
+  /** Seconds the challenge is good for. */
+  readonly expiresIn: number;
+}
+
+/** What `POST /auth/login` answers: a session, or the need for a code. */
+export type LoginResponse = AuthResponse | TwoStepChallenge;
+
+export function isTwoStepChallenge(response: LoginResponse): response is TwoStepChallenge {
+  return 'twoStepRequired' in response && response.twoStepRequired === true;
+}
+
+/** Body of `POST /api/v1/auth/login/two-step`. */
+export interface TwoStepLoginRequest {
+  readonly challenge: string;
+  /** Six digits from the app, or an unused recovery code. */
+  readonly code: string;
 }

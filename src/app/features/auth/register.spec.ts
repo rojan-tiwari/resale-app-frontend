@@ -44,9 +44,12 @@ describe('Register', () => {
 
   afterEach(() => controller.verify());
 
-  const input = (name: string) => root.querySelector<HTMLInputElement>(`#register-${name}`) as HTMLInputElement;
-  const errorText = (name: string) => root.querySelector(`#register-${name}-error`)?.textContent?.trim() ?? '';
-  const submitButton = () => root.querySelector<HTMLButtonElement>('button[type="submit"]') as HTMLButtonElement;
+  const input = (name: string) =>
+    root.querySelector<HTMLInputElement>(`#register-${name}`) as HTMLInputElement;
+  const errorText = (name: string) =>
+    root.querySelector(`#register-${name}-error`)?.textContent?.trim() ?? '';
+  const submitButton = () =>
+    root.querySelector<HTMLButtonElement>('button[type="submit"]') as HTMLButtonElement;
 
   function type(name: string, value: string): void {
     const field = input(name);
@@ -54,7 +57,14 @@ describe('Register', () => {
     field.dispatchEvent(new Event('input'));
   }
 
-  function fillValidForm(overrides: Partial<Record<string, string>> = {}): void {
+  /** Ticks or clears the box that accepts the terms. */
+  function acceptTerms(accepted: boolean): void {
+    const box = input('acceptTerms');
+    box.checked = accepted;
+    box.dispatchEvent(new Event('change'));
+  }
+
+  function fillValidForm(overrides: Partial<Record<string, string>> = {}, accepted = true): void {
     const values: Record<string, string> = {
       displayName: 'Sita Sharma',
       email: 'sita@example.com',
@@ -64,6 +74,7 @@ describe('Register', () => {
       ...overrides,
     };
     Object.entries(values).forEach(([name, value]) => type(name, value));
+    acceptTerms(accepted);
   }
 
   function submit(): void {
@@ -117,7 +128,7 @@ describe('Register', () => {
 
     expect(errorText('email')).toBe('Enter a valid email address, like name@example.com.');
     expect(errorText('phone')).toBe('Enter a Nepali mobile number, like 9812345678.');
-    expect(errorText('password')).toBe('Use at least 8 characters.');
+    expect(errorText('password')).toBe('Use at least 12 characters.');
     controller.expectNone(REGISTER_URL);
   });
 
@@ -140,7 +151,12 @@ describe('Register', () => {
   });
 
   it('sends trimmed text, the untouched password and a null phone when none was entered', () => {
-    fillValidForm({ displayName: '  Sita Sharma ', email: ' sita@example.com ', password: ' pass word  ', confirmPassword: ' pass word  ' });
+    fillValidForm({
+      displayName: '  Sita Sharma ',
+      email: ' sita@example.com ',
+      password: ' pass word  ',
+      confirmPassword: ' pass word  ',
+    });
     submit();
 
     const request = controller.expectOne(REGISTER_URL);
@@ -150,8 +166,36 @@ describe('Register', () => {
       password: ' pass word  ',
       displayName: 'Sita Sharma',
       phone: null,
+      acceptTerms: true,
     });
     request.flush(created, { status: 201, statusText: 'Created' });
+  });
+
+  it('will not create an account until the terms are accepted, and says why', () => {
+    fillValidForm({}, false);
+    submit();
+
+    expect(errorText('acceptTerms')).toBe(
+      'Accept the terms of use and the privacy notice to create an account.',
+    );
+    expect(input('acceptTerms').getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(input('acceptTerms'));
+    controller.expectNone(REGISTER_URL);
+
+    acceptTerms(true);
+    fixture.detectChanges();
+    expect(errorText('acceptTerms')).toBe('');
+  });
+
+  it('links to the terms and the privacy notice, which open in a new tab', () => {
+    const links = Array.from(
+      root.querySelectorAll<HTMLAnchorElement>('label[for="register-acceptTerms"] a'),
+    );
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/terms', '/privacy']);
+    expect(links.every((link) => link.target === '_blank' && link.rel.includes('noopener'))).toBe(
+      true,
+    );
   });
 
   it('sends the phone number when one was entered', () => {
@@ -197,7 +241,12 @@ describe('Register', () => {
     controller
       .expectOne(REGISTER_URL)
       .flush(
-        { title: 'Conflict', status: 409, detail: 'An account with this email address already exists.', code: 'CONFLICT' },
+        {
+          title: 'Conflict',
+          status: 409,
+          detail: 'An account with this email address already exists.',
+          code: 'CONFLICT',
+        },
         { status: 409, statusText: 'Conflict' },
       );
     await fixture.whenStable();
@@ -242,7 +291,9 @@ describe('Register', () => {
   it('shows a general alert when the server cannot be reached, and allows trying again', async () => {
     fillValidForm();
     submit();
-    controller.expectOne(REGISTER_URL).error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    controller
+      .expectOne(REGISTER_URL)
+      .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
     await fixture.whenStable();
 
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('Cannot reach the server');
@@ -262,11 +313,17 @@ describe('Register', () => {
     controller
       .expectOne(REGISTER_URL)
       .flush(
-        { title: 'Internal Server Error', status: 500, detail: 'An unexpected error occurred. Please try again later.' },
+        {
+          title: 'Internal Server Error',
+          status: 500,
+          detail: 'An unexpected error occurred. Please try again later.',
+        },
         { status: 500, statusText: 'Internal Server Error' },
       );
     await fixture.whenStable();
 
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('An unexpected error occurred');
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+      'An unexpected error occurred',
+    );
   });
 });

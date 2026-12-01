@@ -105,6 +105,29 @@ describe('AdminApi accounts', () => {
 
     controller.expectOne('/api/v1/admin/users/a%2Fb/reactivate').flush({});
   });
+
+  it('resets two-step sign-in with a POST and no body, and keeps an odd id out of the path', () => {
+    api.resetTwoStep('a/b').subscribe();
+
+    const request = controller.expectOne('/api/v1/admin/users/a%2Fb/reset-two-step');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toBeNull();
+    request.flush({});
+  });
+
+  it('gives and takes the administrator role with a POST and no body', () => {
+    api.grantAdmin('u-1').subscribe();
+    const grant = controller.expectOne('/api/v1/admin/users/u-1/grant-admin');
+    expect(grant.request.method).toBe('POST');
+    expect(grant.request.body).toBeNull();
+    grant.flush({});
+
+    api.revokeAdmin('a/b').subscribe();
+    const revoke = controller.expectOne('/api/v1/admin/users/a%2Fb/revoke-admin');
+    expect(revoke.request.method).toBe('POST');
+    expect(revoke.request.body).toBeNull();
+    revoke.flush({});
+  });
 });
 
 describe('AdminApi listings', () => {
