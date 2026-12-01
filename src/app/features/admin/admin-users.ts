@@ -33,13 +33,14 @@ export const SUSPENSION_REASON_MAX = 500;
 /** What is being asked of one account right now, if anything: its panel is open under its row. */
 interface Acting {
   readonly id: string;
-  readonly kind: 'suspend' | 'reactivate';
+  readonly kind: 'suspend' | 'reactivate' | 'grantAdmin' | 'revokeAdmin';
 }
 
 /**
- * User management: find accounts by name, address or id, narrow them by standing and role, and suspend or reactivate them. A suspension needs a
- * reason (it goes on the audit trail) and ends the person's sessions at once; an administrator's account, including the signed-in one, cannot be
- * suspended, so it has no such button (the server refuses it as well).
+ * User management: find accounts by name, address or id, narrow them by standing and role, suspend or reactivate them, and give or take the
+ * administrator role. A suspension needs a reason (it goes on the audit trail) and ends the person's sessions at once; an administrator's account,
+ * including the signed-in one, cannot be suspended, so it has no such button (the server refuses it as well). Nobody can remove their own
+ * administrator role, which is how the last administrator is kept.
  */
 @Component({
   selector: 'app-admin-users',
@@ -186,6 +187,26 @@ interface Acting {
                           Reactivate
                         </button>
                       }
+                      @if (canGrantAdmin(user)) {
+                        <button
+                          type="button"
+                          class="btn btn-ghost"
+                          [attr.aria-label]="'Make ' + user.displayName + ' an administrator'"
+                          (click)="open(user, 'grantAdmin')"
+                        >
+                          Make administrator
+                        </button>
+                      }
+                      @if (canRevokeAdmin(user)) {
+                        <button
+                          type="button"
+                          class="btn btn-ghost"
+                          [attr.aria-label]="'Remove the administrator role of ' + user.displayName"
+                          (click)="open(user, 'revokeAdmin')"
+                        >
+                          Remove administrator
+                        </button>
+                      }
                     </div>
                   </div>
 
@@ -231,6 +252,46 @@ interface Acting {
                             </button>
                           </div>
                         </form>
+                      } @else if (panel.kind === 'grantAdmin' || panel.kind === 'revokeAdmin') {
+                        <div
+                          class="mt-4 rounded-xl border border-slate-300 bg-slate-50 p-4"
+                          role="alertdialog"
+                          [attr.aria-labelledby]="'confirm-' + user.id"
+                        >
+                          <p [id]="'confirm-' + user.id" class="text-sm font-medium text-slate-900">
+                            @if (panel.kind === 'grantAdmin') {
+                              Make {{ user.displayName }} an administrator? They will be able to
+                              approve and take down ads, decide reports, suspend accounts and give
+                              the role to others. It is recorded on the audit trail.
+                            } @else {
+                              Remove the administrator role of {{ user.displayName }}? Their access
+                              to the administration area ends on their very next request; their
+                              account and ads stay as they are.
+                            }
+                          </p>
+                          <div class="mt-3 flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              class="btn btn-primary"
+                              [disabled]="working()"
+                              (click)="changeRole(user, panel.kind)"
+                            >
+                              @if (panel.kind === 'grantAdmin') {
+                                {{ working() ? 'Saving…' : 'Yes, make administrator' }}
+                              } @else {
+                                {{ working() ? 'Saving…' : 'Yes, remove the role' }}
+                              }
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn-secondary"
+                              [disabled]="working()"
+                              (click)="close()"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
                       } @else {
                         <div
                           class="mt-4 rounded-xl border border-slate-300 bg-slate-50 p-4"
@@ -400,6 +461,16 @@ export class AdminUsers {
     return user.status === 'ACTIVE' && !isAdministrator(user) && user.id !== this.me();
   }
 
+  /** Only an active member who is not an administrator yet can be made one. */
+  protected canGrantAdmin(user: AdminUser): boolean {
+    return user.status === 'ACTIVE' && !isAdministrator(user);
+  }
+
+  /** Another administrator's role can be removed; one's own cannot (the server refuses it too), so the last administrator stays. */
+  protected canRevokeAdmin(user: AdminUser): boolean {
+    return isAdministrator(user) && user.id !== this.me();
+  }
+
   protected open(user: AdminUser, kind: Acting['kind']): void {
     this.acting.set({ id: user.id, kind });
     this.reason.set('');
@@ -437,6 +508,25 @@ export class AdminUsers {
       next: (updated) => this.done(updated, `${updated.displayName} was suspended.`),
       error: (error: unknown) => this.failed(error, true),
     });
+  }
+
+  protected changeRole(user: AdminUser, kind: 'grantAdmin' | 'revokeAdmin'): void {
+    if (this.working()) {
+      return;
+    }
+    this.working.set(true);
+    if (kind === 'grantAdmin') {
+      this.api.grantAdmin(user.id).subscribe({
+        next: (updated) => this.done(updated, `${updated.displayName} is now an administrator.`),
+        error: (error: unknown) => this.failed(error, false),
+      });
+    } else {
+      this.api.revokeAdmin(user.id).subscribe({
+        next: (updated) =>
+          this.done(updated, `${updated.displayName} is no longer an administrator.`),
+        error: (error: unknown) => this.failed(error, false),
+      });
+    }
   }
 
   protected reactivate(user: AdminUser): void {
