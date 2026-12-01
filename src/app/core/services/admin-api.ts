@@ -83,6 +83,17 @@ export class AdminApi {
     );
   }
 
+  /**
+   * Removes the two-step sign-in of an account whose owner lost both the phone and the recovery codes: they sign in with the password alone and can set
+   * it up again. 404 for an unknown account, 409 when it does not use two-step, 422 for the caller's own account.
+   */
+  resetTwoStep(id: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(
+      `${this.baseUrl}/users/${encodeURIComponent(id)}/reset-two-step`,
+      null,
+    );
+  }
+
   // ------------------------------------------------------------------------------------------------------------ listings
 
   /**

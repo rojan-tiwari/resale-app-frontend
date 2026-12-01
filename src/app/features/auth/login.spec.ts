@@ -254,6 +254,158 @@ describe('Login', () => {
 
     expect(link?.textContent).toContain('Forgot your password?');
   });
+
+  describe('two-step sign-in', () => {
+    const STEP_URL = '/api/v1/auth/login/two-step';
+    const challenge = { twoStepRequired: true, challenge: 'the-challenge', expiresIn: 300 };
+    const code = () => root.querySelector<HTMLInputElement>('#login-code') as HTMLInputElement;
+
+    function typeCode(value: string): void {
+      code().value = value;
+      code().dispatchEvent(new Event('input'));
+    }
+
+    function submitCode(): void {
+      submitButton().click();
+      fixture.detectChanges();
+    }
+
+    /** The password step, answered with a challenge. */
+    function reachCodeStep(): void {
+      fillValidForm();
+      submit();
+      controller.expectOne(LOGIN_URL).flush(challenge);
+      fixture.detectChanges();
+    }
+
+    it('asks for the code after the password and keeps nobody signed in meanwhile', () => {
+      reachCodeStep();
+
+      expect(code()).not.toBeNull();
+      expect(code().autocomplete).toBe('one-time-code');
+      expect(root.querySelector('label[for="login-code"]')?.textContent).toContain('Code');
+      expect(root.querySelector('#login-password')).toBeNull();
+      expect(root.querySelector('h2')?.textContent).toContain('Enter your code');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(code());
+    });
+
+    it('sends the challenge with the trimmed code and goes where the person wanted', () => {
+      reachCodeStep();
+      typeCode(' 123456 ');
+      submitCode();
+
+      const request = controller.expectOne(STEP_URL);
+      expect(request.request.body).toEqual({ challenge: 'the-challenge', code: '123456' });
+      request.flush(signedIn);
+
+      expect(navigate).toHaveBeenCalledWith('/');
+    });
+
+    it('explains an empty code and sends nothing', () => {
+      reachCodeStep();
+      submitCode();
+
+      expect(root.querySelector('#login-code-error')?.textContent?.trim()).toBe(
+        'Enter the code from your authenticator app.',
+      );
+      expect(code().getAttribute('aria-invalid')).toBe('true');
+      controller.expectNone(STEP_URL);
+    });
+
+    it('shows a wrong code next to its field and lets the person try again', () => {
+      reachCodeStep();
+      typeCode('000000');
+      submitCode();
+
+      controller.expectOne(STEP_URL).flush(
+        {
+          title: 'Bad Request',
+          status: 400,
+          detail: 'One or more fields are invalid.',
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'code', message: 'That code is not right.' }],
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      fixture.detectChanges();
+
+      expect(root.querySelector('#login-code-error')?.textContent?.trim()).toBe(
+        'That code is not right.',
+      );
+      expect(alert()).toBeNull();
+      expect(document.activeElement).toBe(code());
+      expect(navigate).not.toHaveBeenCalled();
+      expect(submitButton().disabled).toBe(false);
+    });
+
+    it('sends the person back to the password when the challenge has run out', () => {
+      reachCodeStep();
+      typeCode('123456');
+      submitCode();
+
+      controller
+        .expectOne(STEP_URL)
+        .flush(
+          {
+            title: 'Bad Request',
+            status: 400,
+            detail: 'Your sign-in took too long. Please sign in again.',
+            code: 'INVALID_TOKEN',
+          },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      fixture.detectChanges();
+
+      expect(root.querySelector('#login-code')).toBeNull();
+      expect(input('password')).not.toBeNull();
+      expect(alert()).toBe('Your sign-in took too long. Please sign in again.');
+    });
+
+    it('says so when the account is locked, and stays on the code step', () => {
+      reachCodeStep();
+      typeCode('123456');
+      submitCode();
+
+      controller
+        .expectOne(STEP_URL)
+        .flush(problem(403, 'This account is temporarily locked. Please try again later.'), {
+          status: 403,
+          statusText: 'Forbidden',
+        });
+      fixture.detectChanges();
+
+      expect(alert()).toBe('This account is temporarily locked. Please try again later.');
+      expect(code()).not.toBeNull();
+    });
+
+    it('goes back to the first step on "Use a different account" and forgets the challenge', () => {
+      reachCodeStep();
+
+      Array.from(root.querySelectorAll<HTMLButtonElement>('button'))
+        .find((button) => button.textContent?.includes('Use a different account'))
+        ?.click();
+      fixture.detectChanges();
+
+      expect(root.querySelector('#login-code')).toBeNull();
+      expect(input('password').value).toBe('');
+      expect(document.activeElement).toBe(input('email'));
+      // A new password step starts from scratch: the old challenge is not reused.
+      fillValidForm();
+      submit();
+      controller.expectOne(LOGIN_URL).flush(signedIn);
+      expect(navigate).toHaveBeenCalled();
+    });
+
+    it('ignores a second submit while the code is being checked', () => {
+      reachCodeStep();
+      typeCode('123456');
+      submitCode();
+      submitCode();
+
+      controller.expectOne(STEP_URL).flush(signedIn);
+    });
+  });
 });
 
 describe('safeReturnUrl', () => {

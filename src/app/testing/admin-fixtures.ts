@@ -18,6 +18,7 @@ export function adminUser(overrides: Partial<AdminUser> = {}): AdminUser {
     suspensionReason: null,
     liveListings: 2,
     totalListings: 5,
+    twoStepEnabled: false,
     ...overrides,
   };
 }

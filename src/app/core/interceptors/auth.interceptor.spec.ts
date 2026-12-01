@@ -1,9 +1,11 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { AuthSession } from '../auth/auth-session';
 import { API_BASE_URL } from '../config/api-config';
 import { ApiError } from '../models/api-error';
+import { Toasts } from '../notifications/toasts';
 import { AuthResponse } from '../models/auth';
 import { authInterceptor } from './auth.interceptor';
 import { problemDetailInterceptor } from './problem-detail.interceptor';
@@ -273,5 +275,66 @@ describe('authInterceptor', () => {
 
     expect((caught as ApiError).isInvalidToken).toBe(true);
     controller.expectNone(REFRESH_URL);
+  });
+
+  it('never sends the access token to the second step of a sign-in, and does not renew the session when its code is wrong', () => {
+    signIn();
+    let caught: unknown;
+    http
+      .post('/api/v1/auth/login/two-step', { challenge: 'c', code: '000000' })
+      .subscribe({ error: (e: unknown) => (caught = e) });
+
+    const request = controller.expectOne('/api/v1/auth/login/two-step');
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush(
+      { title: 'Bad Request', status: 400, detail: 'Invalid.', code: 'VALIDATION_FAILED' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    expect(caught).toBeInstanceOf(ApiError);
+    controller.expectNone(REFRESH_URL);
+  });
+
+  describe('an administrator without two-step sign-in', () => {
+    const refused = {
+      title: 'Forbidden',
+      status: 403,
+      detail: 'Administrators must turn on two-step sign-in before using the administration area.',
+      code: 'TWO_STEP_REQUIRED',
+    };
+
+    it('is told why and taken to the page where it is set up', () => {
+      signIn();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      let caught: unknown;
+      http.get('/api/v1/admin/users').subscribe({ error: (e: unknown) => (caught = e) });
+
+      controller
+        .expectOne('/api/v1/admin/users')
+        .flush(refused, { status: 403, statusText: 'Forbidden' });
+
+      expect(navigate).toHaveBeenCalledWith('/profile/security');
+      expect(
+        TestBed.inject(Toasts)
+          .list()
+          .map((toast) => toast.message),
+      ).toContain(refused.detail);
+      expect((caught as ApiError).code).toBe('TWO_STEP_REQUIRED');
+      controller.expectNone(REFRESH_URL);
+    });
+
+    it('is not sent there again while already on that page', () => {
+      signIn();
+      const router = TestBed.inject(Router);
+      vi.spyOn(router, 'url', 'get').mockReturnValue('/profile/security');
+      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      http.get('/api/v1/admin/users').subscribe({ error: () => undefined });
+
+      controller
+        .expectOne('/api/v1/admin/users')
+        .flush(refused, { status: 403, statusText: 'Forbidden' });
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 });
