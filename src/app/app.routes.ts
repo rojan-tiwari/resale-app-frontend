@@ -80,6 +80,17 @@ export const routes: Routes = [
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   {
+    // The terms and the privacy notice: public, because people read them before they have an account.
+    path: 'terms',
+    title: 'Terms of use · ResaleMarket',
+    loadComponent: () => import('./features/legal/terms').then((m) => m.Terms),
+  },
+  {
+    path: 'privacy',
+    title: 'Privacy notice · ResaleMarket',
+    loadComponent: () => import('./features/legal/privacy').then((m) => m.Privacy),
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },

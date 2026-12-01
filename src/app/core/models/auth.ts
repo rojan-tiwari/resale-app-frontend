@@ -8,6 +8,8 @@ export interface RegisterRequest {
   readonly displayName: string;
   /** A Nepali mobile number such as `9812345678` (with or without `+977`), or null to omit it. */
   readonly phone: string | null;
+  /** Must be true: the person has read and accepts the terms of use and the privacy notice. */
+  readonly acceptTerms: boolean;
 }
 
 /** Body of `POST /api/v1/auth/login` — mirrors the backend `LoginRequest`. */
