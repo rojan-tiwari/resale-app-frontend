@@ -12,6 +12,7 @@ import {
   nepalMobile,
   trimmedLength,
 } from '../../shared/validators/form-validators';
+import { PASSWORD_HINT, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '../../shared/validators/password-policy';
 
 type FieldName = 'displayName' | 'email' | 'phone' | 'password' | 'confirmPassword';
 
@@ -26,9 +27,6 @@ const REQUIRED_MESSAGE: Record<FieldName, string> = {
   confirmPassword: 'Enter your password again.',
 };
 
-const PASSWORD_MIN_LENGTH = 8;
-/** BCrypt only looks at the first 72 bytes, so the backend refuses anything longer. */
-const PASSWORD_MAX_BYTES = 72;
 
 function describe(field: FieldName, errors: ValidationErrors): string {
   const server: unknown = errors['server'];
@@ -163,7 +161,7 @@ function describe(field: FieldName, errors: ValidationErrors): string {
                 aria-describedby="register-password-hint register-password-error"
                 [attr.aria-invalid]="passwordError ? 'true' : null"
               />
-              <p id="register-password-hint" class="mt-1.5 text-sm text-slate-600">At least {{ passwordMinLength }} characters.</p>
+              <p id="register-password-hint" class="mt-1.5 text-sm text-slate-600">{{ passwordHint }}</p>
               <p id="register-password-error" class="field-error" [hidden]="!passwordError">{{ passwordError }}</p>
             </div>
 
@@ -206,7 +204,7 @@ export class Register {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly successHeading = viewChild<ElementRef<HTMLElement>>('successHeading');
 
-  protected readonly passwordMinLength = PASSWORD_MIN_LENGTH;
+  protected readonly passwordHint = PASSWORD_HINT;
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
