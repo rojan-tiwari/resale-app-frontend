@@ -25,6 +25,7 @@ test('a seller registers, signs in, posts an ad with a photo, sees it, and marks
   await page.locator('#register-email').fill(email);
   await page.locator('#register-password').fill(password);
   await page.locator('#register-confirmPassword').fill(password);
+  await page.locator('#register-acceptTerms').check();
   await page.locator('form:has(#register-email) button[type="submit"]').click();
   await expect(page.getByRole('heading', { name: 'Welcome, E2E Seller!' })).toBeVisible();
 
