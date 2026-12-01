@@ -85,10 +85,10 @@ describe('ChangePassword', () => {
     controller.expectNone(CHANGE_URL);
   });
 
-  it('wants a new password of at least 8 characters that is entered twice', () => {
+  it('wants a new password of at least 12 characters that is entered twice', () => {
     fill('old password', 'short');
     submit();
-    expect(errorText('newPassword')).toBe('Use at least 8 characters.');
+    expect(errorText('newPassword')).toBe('Use at least 12 characters.');
 
     fill('old password', 'a brand new password', 'something different');
     fixture.detectChanges();

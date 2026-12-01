@@ -117,7 +117,7 @@ describe('Register', () => {
 
     expect(errorText('email')).toBe('Enter a valid email address, like name@example.com.');
     expect(errorText('phone')).toBe('Enter a Nepali mobile number, like 9812345678.');
-    expect(errorText('password')).toBe('Use at least 8 characters.');
+    expect(errorText('password')).toBe('Use at least 12 characters.');
     controller.expectNone(REGISTER_URL);
   });
 

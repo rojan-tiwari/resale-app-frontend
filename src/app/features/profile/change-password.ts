@@ -7,13 +7,14 @@ import { toApiError } from '../../core/models/api-error';
 import { Toasts } from '../../core/notifications/toasts';
 import { FormSupport } from '../../shared/forms/form-support';
 import { fieldsMatch, maxUtf8Bytes } from '../../shared/validators/form-validators';
+import {
+  PASSWORD_HINT,
+  PASSWORD_MAX_BYTES,
+  PASSWORD_MIN_LENGTH,
+} from '../../shared/validators/password-policy';
 import { ProfileNav } from './profile-nav';
 
 type FieldName = 'currentPassword' | 'newPassword' | 'confirmPassword';
-
-const PASSWORD_MIN_LENGTH = 8;
-/** BCrypt only looks at the first 72 bytes, so the backend refuses anything longer. */
-const PASSWORD_MAX_BYTES = 72;
 
 /**
  * Changing the password of the signed-in account. The server ends every session when it succeeds (this one too), so the
@@ -83,7 +84,7 @@ const PASSWORD_MAX_BYTES = 72;
               [attr.aria-invalid]="newError ? 'true' : null"
             />
             <p id="password-newPassword-hint" class="mt-1.5 text-sm text-slate-600">
-              At least {{ passwordMinLength }} characters.
+              {{ passwordHint }}
             </p>
             <p id="password-newPassword-error" class="field-error" [hidden]="!newError">
               {{ newError }}
@@ -122,7 +123,7 @@ export class ChangePassword {
   private readonly toasts = inject(Toasts);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly passwordMinLength = PASSWORD_MIN_LENGTH;
+  protected readonly passwordHint = PASSWORD_HINT;
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
