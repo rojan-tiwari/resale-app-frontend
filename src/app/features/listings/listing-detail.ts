@@ -55,7 +55,7 @@ const ADMIN_ONLY: readonly ListingStatus[] = ['REJECTED'];
     <section class="container-page py-8 sm:py-12">
       @switch (state().kind) {
         @case ('loading') {
-          <div class="grid gap-8 lg:grid-cols-5" aria-busy="true" aria-label="Loading the ad">
+          <div class="grid gap-8 lg:grid-cols-5" role="status" aria-busy="true" aria-label="Loading the ad">
             <div class="skeleton aspect-4/3 w-full lg:col-span-3"></div>
             <div class="space-y-4 lg:col-span-2">
               <div class="skeleton h-8 w-4/5"></div>

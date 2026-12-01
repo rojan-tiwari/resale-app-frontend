@@ -51,7 +51,7 @@ const STATUS_ROWS: readonly {
       <div class="mt-6" aria-live="polite">
         @switch (state().kind) {
           @case ('loading') {
-            <div aria-busy="true" aria-label="Loading your dashboard">
+            <div role="status" aria-busy="true" aria-label="Loading your dashboard">
               <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
                 @for (placeholder of placeholders; track placeholder) {
                   <div class="skeleton h-24" aria-hidden="true"></div>

@@ -45,7 +45,7 @@ export const INBOX_REFRESH_MS = 30_000;
       <div class="mt-6" aria-live="polite">
         @switch (state().kind) {
           @case ('loading') {
-            <div class="space-y-3" aria-busy="true" aria-label="Loading your messages">
+            <div class="space-y-3" role="status" aria-busy="true" aria-label="Loading your messages">
               @for (placeholder of placeholders; track placeholder) {
                 <div class="skeleton h-20" aria-hidden="true"></div>
               }

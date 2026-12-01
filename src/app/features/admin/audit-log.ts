@@ -98,7 +98,7 @@ export function detailRows(details: Readonly<Record<string, unknown>>): readonly
     <div class="mt-6" aria-live="polite">
       @switch (state().kind) {
         @case ('loading') {
-          <div class="space-y-3" aria-busy="true" aria-label="Loading the audit trail">
+          <div class="space-y-3" role="status" aria-busy="true" aria-label="Loading the audit trail">
             @for (placeholder of placeholders; track placeholder) {
               <div class="skeleton h-16" aria-hidden="true"></div>
             }

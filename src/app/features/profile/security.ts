@@ -66,7 +66,7 @@ const FEW_CODES = 3;
 
           @switch (state().kind) {
             @case ('loading') {
-              <div class="space-y-3" aria-busy="true" aria-label="Loading">
+              <div class="space-y-3" role="status" aria-busy="true" aria-label="Loading">
                 <div class="skeleton h-5 w-3/4"></div>
                 <div class="skeleton h-10 w-40"></div>
               </div>

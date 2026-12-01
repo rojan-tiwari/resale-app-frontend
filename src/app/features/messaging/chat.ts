@@ -85,7 +85,7 @@ const NEAR_BOTTOM_PX = 80;
 
       @switch (state().kind) {
         @case ('loading') {
-          <div class="mt-4 space-y-3" aria-busy="true" aria-label="Loading the conversation">
+          <div class="mt-4 space-y-3" role="status" aria-busy="true" aria-label="Loading the conversation">
             <div class="skeleton h-20" aria-hidden="true"></div>
             <div class="skeleton h-64" aria-hidden="true"></div>
           </div>
