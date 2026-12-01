@@ -5,7 +5,7 @@ import { problemDetailInterceptor } from '../interceptors/problem-detail.interce
 import { ApiError } from '../models/api-error';
 import { AuthResponse } from '../models/auth';
 import { User } from '../models/user';
-import { AuthSession } from './auth-session';
+import { AuthSession, LoginOutcome } from './auth-session';
 
 const LOGIN_URL = '/api/v1/auth/login';
 const REFRESH_URL = '/api/v1/auth/refresh';
@@ -71,21 +71,74 @@ describe('AuthSession', () => {
 
   describe('login', () => {
     it('posts the credentials and keeps the access token and the user in memory', () => {
-      let signedIn: User | undefined;
+      let outcome: LoginOutcome | undefined;
       auth
         .login({ email: 'sita@example.com', password: ' pass word ' })
-        .subscribe((user) => (signedIn = user));
+        .subscribe((result) => (outcome = result));
 
       const request = controller.expectOne(LOGIN_URL);
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ email: 'sita@example.com', password: ' pass word ' });
       request.flush(session('access-1'));
 
-      expect(signedIn).toEqual(sita);
+      expect(outcome).toEqual({ kind: 'signedIn', user: sita });
       expect(auth.status()).toBe('authenticated');
       expect(auth.isAuthenticated()).toBe(true);
       expect(auth.user()).toEqual(sita);
       expect(auth.accessToken()).toBe('access-1');
+    });
+
+    it('keeps no session when the account needs a code, and hands the challenge on', () => {
+      let outcome: LoginOutcome | undefined;
+      auth
+        .login({ email: 'sita@example.com', password: 'correct horse' })
+        .subscribe((o) => (outcome = o));
+
+      controller
+        .expectOne(LOGIN_URL)
+        .flush({ twoStepRequired: true, challenge: 'the-challenge', expiresIn: 300 });
+
+      expect(outcome).toEqual({ kind: 'twoStep', challenge: 'the-challenge' });
+      expect(auth.status()).toBe('unknown');
+      expect(auth.isAuthenticated()).toBe(false);
+      expect(auth.accessToken()).toBeNull();
+    });
+
+    it('signs in once the code has been checked', () => {
+      let user: User | undefined;
+      auth.completeTwoStep('the-challenge', '123456').subscribe((u) => (user = u));
+
+      const request = controller.expectOne('/api/v1/auth/login/two-step');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ challenge: 'the-challenge', code: '123456' });
+      request.flush(session('access-2'));
+
+      expect(user).toEqual(sita);
+      expect(auth.status()).toBe('authenticated');
+      expect(auth.accessToken()).toBe('access-2');
+    });
+
+    it('stays signed out and passes the error on when the code is wrong', () => {
+      let caught: unknown;
+      auth
+        .completeTwoStep('the-challenge', '000000')
+        .subscribe({ error: (e: unknown) => (caught = e) });
+
+      controller.expectOne('/api/v1/auth/login/two-step').flush(
+        {
+          title: 'Bad Request',
+          status: 400,
+          detail: 'One or more fields are invalid.',
+          code: 'VALIDATION_FAILED',
+          errors: [{ field: 'code', message: 'That code is not right.' }],
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+      expect(caught).toBeInstanceOf(ApiError);
+      expect((caught as ApiError).fieldMessage('code')).toBe('That code is not right.');
+      expect(auth.accessToken()).toBeNull();
+      expect(auth.isAuthenticated()).toBe(false);
     });
 
     it('changes nothing when the credentials are wrong, and passes the error on', () => {

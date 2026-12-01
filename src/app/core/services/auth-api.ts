@@ -6,8 +6,10 @@ import {
   AuthResponse,
   ForgotPasswordRequest,
   LoginRequest,
+  LoginResponse,
   RegisterRequest,
   ResetPasswordRequest,
+  TwoStepLoginRequest,
 } from '../models/auth';
 import { User } from '../models/user';
 
@@ -37,10 +39,19 @@ export class AuthApi {
 
   /**
    * Signs in. Fails with status 401 for an unknown email or a wrong password (the same answer for both),
-   * 403 when the password is right but the account is suspended, and 400 for missing fields.
+   * 403 when the password is right but the account is suspended, and 400 for missing fields. An account with
+   * two-step sign-in is answered with a `TwoStepChallenge` instead of a session.
    */
-  login(request: LoginRequest): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.baseUrl}/login`, request);
+  login(request: LoginRequest): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.baseUrl}/login`, request);
+  }
+
+  /**
+   * The second step for an account with two-step sign-in. Fails with 400 and a field error on `code` for a wrong code, with 400 and code
+   * `INVALID_TOKEN` when the challenge is older than a few minutes, 403 when the account is locked, 429 when tried too often.
+   */
+  loginTwoStep(request: TwoStepLoginRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/login/two-step`, request);
   }
 
   /** Exchanges the refresh-token cookie for a new access token. Fails with 401 when there is no valid session. */

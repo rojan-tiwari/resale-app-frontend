@@ -33,7 +33,7 @@ export const SUSPENSION_REASON_MAX = 500;
 /** What is being asked of one account right now, if anything: its panel is open under its row. */
 interface Acting {
   readonly id: string;
-  readonly kind: 'suspend' | 'reactivate' | 'grantAdmin' | 'revokeAdmin';
+  readonly kind: 'suspend' | 'reactivate' | 'grantAdmin' | 'revokeAdmin' | 'resetTwoStep';
 }
 
 /**
@@ -138,6 +138,9 @@ interface Acting {
                         @if (administrator(user)) {
                           <span class="badge badge-brand">Administrator</span>
                         }
+                        @if (user.twoStepEnabled) {
+                          <span class="badge badge-neutral">Two-step</span>
+                        }
                         @if (user.id === me()) {
                           <span class="badge badge-neutral">You</span>
                         }
@@ -197,6 +200,16 @@ interface Acting {
                           Make administrator
                         </button>
                       }
+                      @if (user.twoStepEnabled && user.id !== me()) {
+                        <button
+                          type="button"
+                          class="btn btn-ghost"
+                          [attr.aria-label]="'Reset the two-step sign-in of ' + user.displayName"
+                          (click)="open(user, 'resetTwoStep')"
+                        >
+                          Reset two-step
+                        </button>
+                      }
                       @if (canRevokeAdmin(user)) {
                         <button
                           type="button"
@@ -252,7 +265,11 @@ interface Acting {
                             </button>
                           </div>
                         </form>
-                      } @else if (panel.kind === 'grantAdmin' || panel.kind === 'revokeAdmin') {
+                      } @else if (
+                        panel.kind === 'grantAdmin' ||
+                        panel.kind === 'revokeAdmin' ||
+                        panel.kind === 'resetTwoStep'
+                      ) {
                         <div
                           class="mt-4 rounded-xl border border-slate-300 bg-slate-50 p-4"
                           role="alertdialog"
@@ -263,6 +280,11 @@ interface Acting {
                               Make {{ user.displayName }} an administrator? They will be able to
                               approve and take down ads, decide reports, suspend accounts and give
                               the role to others. It is recorded on the audit trail.
+                            } @else if (panel.kind === 'resetTwoStep') {
+                              Remove the two-step sign-in of {{ user.displayName }}? Do this only
+                              for a person who has lost both their phone and their recovery codes
+                              and whom you have been able to recognise: afterwards their password
+                              alone signs in. It is recorded on the audit trail.
                             } @else {
                               Remove the administrator role of {{ user.displayName }}? Their access
                               to the administration area ends on their very next request; their
@@ -278,6 +300,8 @@ interface Acting {
                             >
                               @if (panel.kind === 'grantAdmin') {
                                 {{ working() ? 'Saving…' : 'Yes, make administrator' }}
+                              } @else if (panel.kind === 'resetTwoStep') {
+                                {{ working() ? 'Saving…' : 'Yes, reset two-step' }}
                               } @else {
                                 {{ working() ? 'Saving…' : 'Yes, remove the role' }}
                               }
@@ -510,12 +534,18 @@ export class AdminUsers {
     });
   }
 
-  protected changeRole(user: AdminUser, kind: 'grantAdmin' | 'revokeAdmin'): void {
+  protected changeRole(user: AdminUser, kind: 'grantAdmin' | 'revokeAdmin' | 'resetTwoStep'): void {
     if (this.working()) {
       return;
     }
     this.working.set(true);
-    if (kind === 'grantAdmin') {
+    if (kind === 'resetTwoStep') {
+      this.api.resetTwoStep(user.id).subscribe({
+        next: (updated) =>
+          this.done(updated, `The two-step sign-in of ${updated.displayName} was removed.`),
+        error: (error: unknown) => this.failed(error, false),
+      });
+    } else if (kind === 'grantAdmin') {
       this.api.grantAdmin(user.id).subscribe({
         next: (updated) => this.done(updated, `${updated.displayName} is now an administrator.`),
         error: (error: unknown) => this.failed(error, false),

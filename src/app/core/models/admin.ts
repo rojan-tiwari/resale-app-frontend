@@ -108,6 +108,8 @@ export interface AdminUser {
   readonly liveListings: number;
   /** All listings, whatever their status. */
   readonly totalListings: number;
+  /** The account signs in with a code from an authenticator app. */
+  readonly twoStepEnabled: boolean;
 }
 
 /** Who somebody is, as an administrator's lists name them — mirrors the backend `AdminUserSummary`. */

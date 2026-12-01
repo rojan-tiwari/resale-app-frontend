@@ -12,7 +12,12 @@ import {
   tap,
 } from 'rxjs';
 import { toApiError } from '../models/api-error';
-import { AuthResponse, ChangePasswordRequest, LoginRequest } from '../models/auth';
+import {
+  AuthResponse,
+  ChangePasswordRequest,
+  LoginRequest,
+  isTwoStepChallenge,
+} from '../models/auth';
 import { User } from '../models/user';
 import { AuthApi } from '../services/auth-api';
 import { UserApi } from '../services/user-api';
@@ -25,6 +30,11 @@ export type SessionStatus = 'unknown' | 'anonymous' | 'authenticated';
 
 /** The role that unlocks the admin area. For showing or hiding UI only: the server checks it on every request. */
 export const ADMIN_ROLE = 'ROLE_ADMIN';
+
+/** What the password step leads to: a session, or the need for a code from the authenticator app. */
+export type LoginOutcome =
+  | { readonly kind: 'signedIn'; readonly user: User }
+  | { readonly kind: 'twoStep'; readonly challenge: string };
 
 /**
  * Who is signed in. This is the single place that knows the access token.
@@ -62,8 +72,26 @@ export class AuthSession {
    * Signs in. Fails with an `ApiError`: 401 for a wrong email or password, 403 for a suspended account,
    * 400 (with `fieldErrors`) for missing fields.
    */
-  login(request: LoginRequest): Observable<User> {
+  login(request: LoginRequest): Observable<LoginOutcome> {
     return this.api.login(request).pipe(
+      map((response): LoginOutcome => {
+        if (isTwoStepChallenge(response)) {
+          // The password was right but there is no session yet: nothing is kept until the code has been checked.
+          return { kind: 'twoStep', challenge: response.challenge };
+        }
+        this.adopt(response);
+        return { kind: 'signedIn', user: response.user };
+      }),
+    );
+  }
+
+  /**
+   * The second step of a sign-in with two-step: the challenge the password step answered with and a code (six digits, or a recovery code).
+   * Fails with an `ApiError`: 400 with a field error on `code` for a wrong code, 400 `INVALID_TOKEN` when the challenge has expired (the person
+   * starts again from the password), 403 when the account is locked.
+   */
+  completeTwoStep(challenge: string, code: string): Observable<User> {
+    return this.api.loginTwoStep({ challenge, code }).pipe(
       tap((response) => this.adopt(response)),
       map((response) => response.user),
     );

@@ -427,6 +427,41 @@ describe('AdminUsers', () => {
     });
   });
 
+  describe('resetting two-step sign-in', () => {
+    it('is offered only for another account that uses two-step', () => {
+      load([
+        adminUser({ id: 'u-1', displayName: 'Sita Sharma', twoStepEnabled: true }),
+        adminUser({ id: 'u-2', displayName: 'Ram Thapa' }),
+        adminUser({ id: 'me', displayName: 'The Boss', twoStepEnabled: true }),
+      ]);
+
+      expect(button('Reset the two-step sign-in of Sita Sharma')).toBeDefined();
+      expect(button('Reset the two-step sign-in of Ram Thapa')).toBeUndefined();
+      expect(button('Reset the two-step sign-in of The Boss')).toBeUndefined();
+      expect(text(rows()[0].querySelector('h3'))).toContain('Two-step');
+      expect(text(rows()[1].querySelector('h3'))).not.toContain('Two-step');
+    });
+
+    it('asks first, then removes it and shows the badge gone', () => {
+      load([adminUser({ twoStepEnabled: true })]);
+      button('Reset the two-step sign-in of Sita Sharma')?.click();
+      fixture.detectChanges();
+      expect(root.querySelector('[role="alertdialog"]')?.textContent).toContain(
+        'lost both their phone and their recovery codes',
+      );
+      controller.expectNone('/api/v1/admin/users/u-1/reset-two-step');
+
+      button('Yes, reset two-step')?.click();
+      const request = controller.expectOne('/api/v1/admin/users/u-1/reset-two-step');
+      expect(request.request.method).toBe('POST');
+      request.flush(adminUser({ twoStepEnabled: false }));
+      fixture.detectChanges();
+
+      expect(toasts()).toContain('The two-step sign-in of Sita Sharma was removed.');
+      expect(text(rows()[0].querySelector('h3'))).not.toContain('Two-step');
+    });
+  });
+
   describe('searching and filtering', () => {
     it('searches when the form is submitted, from the first page, with the text trimmed', () => {
       load();
