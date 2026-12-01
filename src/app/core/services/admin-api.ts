@@ -61,6 +61,28 @@ export class AdminApi {
     );
   }
 
+  /**
+   * Makes an active member an administrator. 404 for an unknown account, 409 when it is an administrator already, 422 for a suspended or deleted one.
+   * The person gets the role in their token at its next renewal (within 15 minutes), but the administration area lets them in at once.
+   */
+  grantAdmin(id: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(
+      `${this.baseUrl}/users/${encodeURIComponent(id)}/grant-admin`,
+      null,
+    );
+  }
+
+  /**
+   * Takes the role from another administrator, effective on their very next request. 404 for an unknown account, 409 when it is not an administrator,
+   * 422 for the caller's own account (so the last administrator can never be removed), 403 when the caller lost the role in the meantime.
+   */
+  revokeAdmin(id: string): Observable<AdminUser> {
+    return this.http.post<AdminUser>(
+      `${this.baseUrl}/users/${encodeURIComponent(id)}/revoke-admin`,
+      null,
+    );
+  }
+
   // ------------------------------------------------------------------------------------------------------------ listings
 
   /**
