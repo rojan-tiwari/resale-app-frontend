@@ -14,10 +14,16 @@ import {
 } from '../../shared/validators/form-validators';
 import { PASSWORD_HINT, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '../../shared/validators/password-policy';
 
-type FieldName = 'displayName' | 'email' | 'phone' | 'password' | 'confirmPassword';
+type FieldName =
+  | 'displayName'
+  | 'email'
+  | 'phone'
+  | 'password'
+  | 'confirmPassword'
+  | 'acceptTerms';
 
 /** Top-to-bottom order of the fields: the first invalid one receives focus when the form is submitted. */
-const FIELD_ORDER: readonly FieldName[] = ['displayName', 'email', 'phone', 'password', 'confirmPassword'];
+const FIELD_ORDER: readonly FieldName[] = ['displayName', 'email', 'phone', 'password', 'confirmPassword', 'acceptTerms'];
 
 const REQUIRED_MESSAGE: Record<FieldName, string> = {
   displayName: 'Enter your name.',
@@ -25,6 +31,7 @@ const REQUIRED_MESSAGE: Record<FieldName, string> = {
   phone: 'Enter your mobile number.',
   password: 'Enter a password.',
   confirmPassword: 'Enter your password again.',
+  acceptTerms: 'Accept the terms of use and the privacy notice to create an account.',
 };
 
 
@@ -181,6 +188,29 @@ function describe(field: FieldName, errors: ValidationErrors): string {
               <p id="register-confirmPassword-error" class="field-error" [hidden]="!confirmError">{{ confirmError }}</p>
             </div>
 
+            <div>
+              @let termsError = errorOf('acceptTerms');
+              <label class="flex items-start gap-3 text-sm text-slate-800" for="register-acceptTerms">
+                <input
+                  id="register-acceptTerms"
+                  type="checkbox"
+                  class="mt-0.5 size-4 shrink-0 rounded border-slate-400"
+                  formControlName="acceptTerms"
+                  aria-required="true"
+                  aria-describedby="register-acceptTerms-error"
+                  [attr.aria-invalid]="termsError ? 'true' : null"
+                />
+                <span>
+                  I am at least 18 years old and accept the
+                  <a href="/terms" target="_blank" rel="noopener" class="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800">terms of use</a>
+                  and the
+                  <a href="/privacy" target="_blank" rel="noopener" class="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800">privacy notice</a>
+                  (both open in a new tab).
+                </span>
+              </label>
+              <p id="register-acceptTerms-error" class="field-error" [hidden]="!termsError">{{ termsError }}</p>
+            </div>
+
             <button type="submit" class="btn btn-primary w-full" [disabled]="submitting()">
               {{ submitting() ? 'Creating account…' : 'Create account' }}
             </button>
@@ -213,6 +243,7 @@ export class Register {
       phone: ['', [nepalMobile]],
       password: ['', [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH), maxUtf8Bytes(PASSWORD_MAX_BYTES)]],
       confirmPassword: ['', [Validators.required]],
+      acceptTerms: [false, [Validators.requiredTrue]],
     },
     { validators: [fieldsMatch('password', 'confirmPassword')] },
   );
@@ -259,6 +290,7 @@ export class Register {
         password,
         displayName: displayName.trim(),
         phone: phone.trim() || null,
+        acceptTerms: true,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

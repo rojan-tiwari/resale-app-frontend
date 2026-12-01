@@ -15,6 +15,7 @@ describe('ProfileNav', () => {
           { path: 'profile', component: Page },
           { path: 'profile/password', component: Page },
           { path: 'profile/security', component: Page },
+          { path: 'profile/data', component: Page },
         ]),
       ],
     });
@@ -33,6 +34,7 @@ describe('ProfileNav', () => {
     expect(root.querySelector('a[href="/profile"]')?.textContent).toContain('Your details');
     expect(root.querySelector('a[href="/profile/password"]')?.textContent).toContain('Password');
     expect(root.querySelector('a[href="/profile/security"]')?.textContent).toContain('Security');
+    expect(root.querySelector('a[href="/profile/data"]')?.textContent).toContain('Your data');
   });
 
   it('marks "Your details" as the current page on /profile, and only that', async () => {
