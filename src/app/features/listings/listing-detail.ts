@@ -55,7 +55,12 @@ const ADMIN_ONLY: readonly ListingStatus[] = ['REJECTED'];
     <section class="container-page py-8 sm:py-12">
       @switch (state().kind) {
         @case ('loading') {
-          <div class="grid gap-8 lg:grid-cols-5" role="status" aria-busy="true" aria-label="Loading the ad">
+          <div
+            class="grid gap-8 lg:grid-cols-5"
+            role="status"
+            aria-busy="true"
+            aria-label="Loading the ad"
+          >
             <div class="skeleton aspect-4/3 w-full lg:col-span-3"></div>
             <div class="space-y-4 lg:col-span-2">
               <div class="skeleton h-8 w-4/5"></div>
@@ -116,17 +121,12 @@ const ADMIN_ONLY: readonly ListingStatus[] = ['REJECTED'];
                 </ol>
               </nav>
 
-              <div class="mt-3 grid gap-8 lg:grid-cols-5">
+              <div class="mt-3 grid gap-5 lg:grid-cols-5 lg:grid-rows-[auto_1fr] lg:gap-8">
                 <div class="lg:col-span-3">
                   <app-image-gallery [images]="listing.images" [title]="listing.title" />
-
-                  <h2 class="mt-8 text-lg font-semibold text-slate-900">Description</h2>
-                  <p class="mt-2 text-sm whitespace-pre-line text-slate-800">
-                    {{ listing.description }}
-                  </p>
                 </div>
 
-                <div class="space-y-6 lg:col-span-2">
+                <div class="min-w-0 space-y-5 lg:col-span-2 lg:row-span-2">
                   <div>
                     <div class="flex flex-wrap items-center gap-2">
                       @if (listing.featured) {
@@ -200,23 +200,30 @@ const ADMIN_ONLY: readonly ListingStatus[] = ['REJECTED'];
                       </p>
                     }
                     @if (!isOwner() && live()) {
-                      @if (signedIn()) {
-                        <button
-                          type="button"
-                          class="btn btn-primary mt-4 w-full"
-                          [disabled]="opening()"
-                          (click)="messageSeller(listing.id)"
-                        >
-                          {{ opening() ? 'Opening the chat…' : 'Message seller' }}
-                        </button>
-                      } @else if (anonymous()) {
-                        <a
-                          routerLink="/auth/login"
-                          [queryParams]="{ returnUrl: '/listings/' + listing.id }"
-                          class="btn btn-primary mt-4 w-full"
-                          >Sign in to message the seller</a
-                        >
-                      }
+                      <p class="mt-3 text-sm text-slate-600">
+                        Meet in a public place and inspect the item before paying.
+                      </p>
+                      <div
+                        class="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-slate-200 max-lg:bg-white max-lg:p-3 max-lg:pb-[max(12px,env(safe-area-inset-bottom))]"
+                      >
+                        @if (signedIn()) {
+                          <button
+                            type="button"
+                            class="btn btn-primary w-full lg:mt-4"
+                            [disabled]="opening()"
+                            (click)="messageSeller(listing.id)"
+                          >
+                            {{ opening() ? 'Opening the chat…' : 'Message seller' }}
+                          </button>
+                        } @else if (anonymous()) {
+                          <a
+                            routerLink="/auth/login"
+                            [queryParams]="{ returnUrl: '/listings/' + listing.id }"
+                            class="btn btn-primary w-full lg:mt-4"
+                            >Sign in to message the seller</a
+                          >
+                        }
+                      </div>
                       <app-report-ad class="mt-2" [listingId]="listing.id" />
                     }
                   </section>
@@ -292,6 +299,12 @@ const ADMIN_ONLY: readonly ListingStatus[] = ['REJECTED'];
                     </section>
                   }
                 </div>
+                <section class="min-w-0 break-words lg:col-span-3">
+                  <h2 class="text-lg font-semibold text-slate-900">Description</h2>
+                  <p class="mt-2 text-sm whitespace-pre-line text-slate-800">
+                    {{ listing.description }}
+                  </p>
+                </section>
               </div>
 
               @if (live()) {
