@@ -143,7 +143,8 @@ const APPLY_AFTER_MS = 350;
 
             <form
               id="filters-panel"
-              class="card mt-3 space-y-5 p-4 lg:mt-0 lg:block"
+              (keydown.escape)="filtersOpen.set(false)"
+              class="card mt-3 space-y-5 p-4 max-lg:max-h-[60dvh] max-lg:overflow-y-auto max-lg:overscroll-contain lg:mt-0 lg:block"
               [class.hidden]="!filtersOpen()"
               [formGroup]="form"
               (submit)="$event.preventDefault()"
@@ -298,6 +299,13 @@ const APPLY_AFTER_MS = 350;
                   Clear filters
                 </button>
               }
+              <button
+                type="button"
+                class="btn btn-primary sticky bottom-0 w-full lg:hidden"
+                (click)="filtersOpen.set(false)"
+              >
+                Show results
+              </button>
             </form>
           </div>
 
