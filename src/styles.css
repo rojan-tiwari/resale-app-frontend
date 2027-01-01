@@ -12,17 +12,17 @@
     'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari',
     'Helvetica Neue', Arial, sans-serif;
 
-  /* Brand: Nepali crimson. 600 meets WCAG AA (>= 4.5:1) as text on white and as a button background with white text. */
-  --color-brand-50: #fff1f3;
-  --color-brand-100: #ffe1e6;
-  --color-brand-200: #ffc8d2;
-  --color-brand-300: #ff9db0;
-  --color-brand-400: #fb6482;
-  --color-brand-500: #ee3a62;
-  --color-brand-600: #dc143c;
-  --color-brand-700: #b80f31;
-  --color-brand-800: #96122e;
-  --color-brand-900: #7d142b;
+  /* Brand: Emerald. 600 meets WCAG AA (>= 4.5:1) as text on white and as a button background with white text. */
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #047857;
+  --color-brand-700: #065f46;
+  --color-brand-800: #064e3b;
+  --color-brand-900: #022c22;
 
   --radius-card: 1rem;
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.06);
@@ -36,7 +36,7 @@
   }
 
   body {
-    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+    @apply bg-white font-sans text-slate-900 antialiased;
   }
 
   :focus-visible {
@@ -135,5 +135,30 @@
   /* Keyboard users can jump straight to the content. */
   .skip-link {
     @apply sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-700 focus:shadow-lg;
+  }
+}
+
+app-root:has(app-home) .category-strip,
+.mobile-market-nav {
+  display: none;
+}
+@media (width < 64rem) {
+  app-root:has(app-home, app-search, app-listing-detail) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  app-root:has(app-home, app-search) {
+    .mobile-market-nav {
+      @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white pt-2 text-slate-600;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .sell-icon {
+      @apply -mt-2 size-9 rounded-full bg-brand-600 p-2 text-white;
+    }
+    app-header a:is([href='/favorites'], [href='/messages'], [href='/listings/new']) {
+      display: none;
+    }
+    app-logo span {
+      @apply not-sr-only text-lg;
+    }
   }
 }

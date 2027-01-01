@@ -36,7 +36,7 @@ import { UserMenu } from './user-menu';
 
       <nav aria-label="Primary" class="ml-auto flex shrink-0 items-center gap-1">
         @if (apiDocsUrl) {
-          <a [href]="apiDocsUrl" target="_blank" rel="noopener" class="nav-link hidden lg:block">
+          <a [href]="apiDocsUrl" target="_blank" rel="noopener" class="hidden">
             API docs<span class="sr-only"> (opens in a new tab)</span>
           </a>
         }
@@ -138,7 +138,7 @@ import { UserMenu } from './user-menu';
       <app-location-picker />
     </div>
 
-    <div class="border-t border-slate-100">
+    <div class="category-strip border-t border-slate-100">
       <div class="container-page">
         <app-category-nav />
       </div>
