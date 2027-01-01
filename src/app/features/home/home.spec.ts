@@ -112,22 +112,28 @@ describe('Home', () => {
     open();
     answer();
 
-    const links = Array.from(root.querySelectorAll('#home-categories ~ ul a')).map((a) => [
-      a.querySelector('span:last-child')?.textContent?.trim(),
-      a.getAttribute('href'),
-    ]);
+    const links = Array.from(
+      root.querySelectorAll('section[aria-labelledby="home-categories"] ul a'),
+    ).map((a) => [a.querySelector('span:last-child')?.textContent?.trim(), a.getAttribute('href')]);
     expect(links).toEqual([
       ['Mobiles & Tablets', '/categories/mobiles-tablets'],
       ['Vehicles', '/categories/vehicles'],
     ]);
   });
 
-  it('has the calls to action', () => {
+  it('keeps the first post invitation out of populated feeds', () => {
+    open();
+    answer({ recent: [summary({ title: 'Camera' })] });
+    expect(root.querySelector('a[href="/listings/new"]')).toBeNull();
+    expect(titlesIn('Recently posted')).toEqual(['Camera']);
+  });
+
+  it('offers a way to post when the feed is empty', () => {
     open();
     answer();
 
-    expect(root.querySelectorAll('a[href="/listings/new"]').length).toBeGreaterThanOrEqual(2);
-    expect(root.querySelector('a[href="/search"]')?.textContent).toContain('Browse all ads');
+    expect(root.querySelectorAll('a[href="/listings/new"]').length).toBe(1);
+    expect(root.textContent).toContain('Browse all ads');
   });
 
   it('shows each section as skeletons first, then its ads', () => {

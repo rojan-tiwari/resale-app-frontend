@@ -24,8 +24,8 @@ import { NprPipe } from '../pipes/npr-pipe';
   host: { class: 'block' },
   template: `
     @let ad = listing();
-    <article class="card card-interactive relative flex h-full flex-col overflow-hidden">
-      <div class="relative aspect-4/3 bg-slate-100">
+    <article class="group relative flex h-full min-w-0 flex-col">
+      <div class="relative aspect-4/3 overflow-hidden rounded-2xl bg-slate-100">
         @if (ad.primaryImage; as photo) {
           <img
             [src]="photo.url"
@@ -34,7 +34,7 @@ import { NprPipe } from '../pipes/npr-pipe';
             [attr.height]="photo.height"
             loading="lazy"
             decoding="async"
-            class="absolute inset-0 size-full object-cover"
+            class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         } @else {
           <div class="absolute inset-0 grid place-items-center text-slate-600">
@@ -70,7 +70,7 @@ import { NprPipe } from '../pipes/npr-pipe';
         </div>
       </div>
 
-      <div class="flex flex-1 flex-col gap-1 p-3">
+      <div class="flex flex-1 flex-col gap-0.5 pt-3">
         <ng-template #titleLink>
           <a
             [routerLink]="['/listings', ad.id]"
@@ -79,22 +79,26 @@ import { NprPipe } from '../pipes/npr-pipe';
           >
         </ng-template>
         @if (headingLevel() === 2) {
-          <h2 class="line-clamp-2 font-semibold text-slate-900">
+          <h2
+            class="line-clamp-2 text-sm font-medium break-words text-slate-800 group-hover:text-brand-700 sm:text-base"
+          >
             <ng-container *ngTemplateOutlet="titleLink" />
           </h2>
         } @else {
-          <h3 class="line-clamp-2 font-semibold text-slate-900">
+          <h3
+            class="line-clamp-2 text-sm font-medium break-words text-slate-800 group-hover:text-brand-700 sm:text-base"
+          >
             <ng-container *ngTemplateOutlet="titleLink" />
           </h3>
         }
-        <p class="text-lg font-bold text-brand-700">
+        <p class="-order-1 text-base font-bold tracking-tight text-slate-950 sm:text-lg">
           {{ ad.price | npr }}
           @if (ad.priceType === 'NEGOTIABLE') {
             <span class="ml-1 text-xs font-medium text-slate-600">Negotiable</span>
           }
         </p>
-        <p class="truncate text-sm text-slate-700">{{ place() }}</p>
-        <p class="mt-auto pt-1 text-xs text-slate-600">
+        <p class="truncate text-xs text-slate-600">{{ place() }}</p>
+        <p class="pt-0.5 text-xs text-slate-600">
           {{ condition() }} · {{ postedAt() | nepalDate }}
         </p>
       </div>
